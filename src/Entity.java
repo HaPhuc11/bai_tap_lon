@@ -22,4 +22,6 @@ public abstract class Entity{
     public LocalDateTime getCreateTime() {
         return createTime;
     }
+
+    public abstract void printInfo();
 }
