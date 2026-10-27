@@ -41,3 +41,39 @@ public class Item extends Entity {
     public void printInfo() {
     }
 }
+
+class Electronics extends Item {
+
+    public Electronics(String name, String description, double startPrice) {
+        super(name, description, startPrice);
+    }
+
+    @Override
+    public void printInfo() {
+        super.printInfo();
+    }
+}
+
+class Art extends Item {
+
+    public Art(String name, String description, double startPrice) {
+        super(name, description, startPrice);
+    }
+
+    @Override
+    public void printInfo() {
+        super.printInfo();
+    }
+}
+
+class Vehicle extends Item {
+
+    public Vehicle(String name, String description, double startPrice) {
+        super(name, description, startPrice);
+    }
+
+    @Override
+    public void printInfo() {
+        super.printInfo();
+    }
+}
