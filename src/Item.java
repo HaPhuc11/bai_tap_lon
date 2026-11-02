@@ -151,8 +151,10 @@ class Vehicle extends Item {
     private VehicleType type;
     private boolean isNew;
 
-    public Vehicle(String name, String description, double startPrice) {
+    public Vehicle(String name, String description, double startPrice, VehicleType type, boolean isNew) {
         super(name, description, startPrice);
+        this.type = type;
+        this.isNew = isNew;
     }
 
     public String getVehicleType(VehicleType type) {
@@ -171,6 +173,18 @@ class Vehicle extends Item {
             case AIRPLANE -> "Máy bay";
             case HELICOPTER -> "Trực thăng";
         };
+    }
+
+    public void setType(VehicleType type) {
+        this.type = type;
+    }
+
+    public boolean isNew() {
+        return isNew;
+    }
+
+    public void setNew(boolean aNew) {
+        isNew = aNew;
     }
 
     @Override
