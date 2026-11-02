@@ -5,7 +5,7 @@ public abstract class User extends Entity {
     public User(String username, String password) {
         super();
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Username không được để trống");
+            throw new IllegalArgumentException("User name không được để trống");
         }
         this.username = username;
         this.password = password;
