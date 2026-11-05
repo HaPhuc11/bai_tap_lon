@@ -1,11 +1,13 @@
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class Seller extends User {
+
     private final List<Item> items = new ArrayList<>();
 
-    public Seller(String username, String password) {
-        super(username, password);
+    public Seller(String username, String password, String email) {
+        super(username, password, email);
     }
 
     public void addItem(Item item) {
@@ -15,9 +17,8 @@ public class Seller extends User {
     public boolean removeItem(Item item) {
         return items.remove(item);
     }
-
     public List<Item> getItems() {
-        return new ArrayList<>(items); // trả bản sao để giữ đóng gói
+        return new ArrayList<>(items);
     }
 
     @Override
