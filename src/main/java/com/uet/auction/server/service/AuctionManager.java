@@ -1,5 +1,7 @@
 package com.uet.auction.server.service;
 
+import com.uet.auction.common.model.Auction;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 class AuctionManager {
