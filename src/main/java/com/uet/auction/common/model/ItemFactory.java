@@ -1,3 +1,4 @@
+package com.uet.auction.common.model;
 class ItemFactory {
     public static Item createItem(String type, String name, String desc, double price, Object extraParam) {
         return switch (type.toUpperCase()) {

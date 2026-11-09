@@ -1,4 +1,4 @@
-
+package com.uet.auction.common.model;
 import java.util.ArrayList;
 import java.util.List;
 

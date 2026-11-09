@@ -1,3 +1,5 @@
+package com.uet.auction.common.model;
+
 public abstract class Item extends Entity {
     private String name;
     private String description;
