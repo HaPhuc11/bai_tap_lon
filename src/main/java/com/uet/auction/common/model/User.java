@@ -1,3 +1,4 @@
+package com.uet.auction.common.model;
 
 public abstract class User extends Entity {
 

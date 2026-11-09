@@ -1,3 +1,5 @@
+package com.uet.auction.common.model;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
