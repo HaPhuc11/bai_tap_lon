@@ -31,7 +31,7 @@ class BidTransaction extends Entity {
     @Override
     public void printInfo() {
         System.out.printf("Giao dịch [%s] | Người đặt: %s | Mức giá: %.2f | Lúc: %s%n",
-                getId(), bidder.getUsername(), amount, getCreatTime());
+                getId(), bidder.getUsername(), amount, getCreateTime());
     }
 }
 
@@ -62,15 +62,15 @@ public class Auction extends Entity {
 
     public synchronized BidTransaction placeBid(Bidder bidder, double amount) throws InvalidBidException {
         if (status != AuctionStatus.RUNNING) {
-            throw new InvalidBidException("Phiên đấu giá không ở trạng thái đang diễn ra (Trạng thái hiện tại: " + status + ")!");
+            throw new InvalidBidException("Phiên đấu giá không ở trạng thái đang diễn ra (Trạng thái hiện tại: " + status + ").");
         }
         if (LocalDateTime.now().isAfter(endTime)) {
             this.status = AuctionStatus.FINISHED;
-            throw new InvalidBidException("Phiên đấu giá đã hết thời gian!");
+            throw new InvalidBidException("Phiên đấu giá đã hết thời gian.");
         }
         if (amount <= currentHighestBid) {
             throw new InvalidBidException(
-                    String.format("Giá đặt (%.2f) phải lớn hơn giá hiện tại (%.2f)!", amount, currentHighestBid)
+                    String.format("Giá đặt (%.2f) phải lớn hơn giá hiện tại (%.2f).", amount, currentHighestBid)
             );
         }
 
