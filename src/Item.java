@@ -87,7 +87,7 @@ class Electronics extends Item {
 
     @Override
     public String getType() {
-        return "Đồ điện tử";
+        return "Electronics";
     }
 }
 
@@ -127,7 +127,7 @@ class Art extends Item {
 
     @Override
     public String getType() {
-        return "Tác phẩm nghệ thuật";
+        return "Art";
     }
 }
 
@@ -197,6 +197,6 @@ class Vehicle extends Item {
 
     @Override
     public String getType() {
-        return "Phương tiện giao thông";
+        return "Vehicle";
     }
 }
