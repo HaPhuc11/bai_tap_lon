@@ -1,14 +1,10 @@
 package com.uet.auction.common.model;
-
+import com.uet.auction.common.exception.InvalidBidException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-class InvalidBidException extends Exception {
-    public InvalidBidException(String message) {
-        super(message);
-    }
-}
+
 
 class BidTransaction extends Entity {
     private final String auctionId;
