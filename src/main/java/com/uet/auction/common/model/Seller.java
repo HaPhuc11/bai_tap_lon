@@ -9,7 +9,9 @@ public class Seller extends User {
     public Seller(String username, String password, String email) {
         super(username, password, email);
     }
-
+    public Seller(String username, String password) {
+        this(username, password, username + "@auction.uet.vn");
+    }
     public void addItem(Item item) {
         items.add(item);
     }

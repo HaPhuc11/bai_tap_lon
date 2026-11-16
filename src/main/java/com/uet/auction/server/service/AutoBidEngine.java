@@ -3,24 +3,27 @@ package com.uet.auction.server.service;
 import com.uet.auction.common.exception.InvalidBidException;
 import com.uet.auction.common.model.Auction;
 import com.uet.auction.common.model.AutoBidConfig;
+import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class AutoBidEngine {
-    private final PriorityQueue<AutoBidConfig> autoBidQueue = new PriorityQueue<>();
+    private final Map<String, PriorityQueue<AutoBidConfig>> queuesByAuction = new ConcurrentHashMap<>();
 
     public synchronized void registerAutoBid(Auction auction, AutoBidConfig config) throws InvalidBidException {
-        autoBidQueue.add(config);
+        queuesByAuction.computeIfAbsent(auction.getId(), k -> new PriorityQueue<>()).add(config);
         triggerAutoBidding(auction);
     }
 
     public synchronized void triggerAutoBidding(Auction auction) throws InvalidBidException {
-        if (autoBidQueue.isEmpty()) {
+        PriorityQueue<AutoBidConfig> queue = queuesByAuction.get(auction.getId());
+        if (queue == null || queue.isEmpty()) {
             return;
         }
 
-        AutoBidConfig topAuto = autoBidQueue.peek();
+        AutoBidConfig topAuto = queue.peek();
 
-        if (autoBidQueue.size() == 1) {
+        if (queue.size() == 1) {
             if (!topAuto.getBidder().equals(auction.getCurrentLeader())) {
                 double nextBid = Math.min(topAuto.getMaxBid(), auction.getCurrentHighestBid() + topAuto.getIncrement());
                 if (nextBid > auction.getCurrentHighestBid()) {
@@ -30,9 +33,9 @@ public class AutoBidEngine {
             return;
         }
 
-        AutoBidConfig first = autoBidQueue.poll();
-        AutoBidConfig second = autoBidQueue.peek();
-        autoBidQueue.add(first);
+        AutoBidConfig first = queue.poll();
+        AutoBidConfig second = queue.peek();
+        queue.add(first);
 
         if (Double.compare(first.getMaxBid(), second.getMaxBid()) == 0) {
             if (!first.getBidder().equals(auction.getCurrentLeader()) && first.getMaxBid() > auction.getCurrentHighestBid()) {

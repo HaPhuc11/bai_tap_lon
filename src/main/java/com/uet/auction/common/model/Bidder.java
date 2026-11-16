@@ -11,7 +11,9 @@ public class Bidder extends User {
         super(username, password, email);
         this.participatedAuctions = new ArrayList<>();
     }
-
+    public Bidder(String username, String password) {
+        this(username, password, username + "@auction.uet.vn");
+    }
     @Override
     public String getRole() {
         return "BIDDER";

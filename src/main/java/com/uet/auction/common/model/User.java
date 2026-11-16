@@ -25,6 +25,9 @@ public abstract class User extends Entity {
         this.password = password;
         this.email = email;
     }
+    public User(String username, String password) {
+        this(username, password, username + "@auction.uet.vn");
+    }
 
     public User(String id, String username, String password, String email) {
         super(id);
