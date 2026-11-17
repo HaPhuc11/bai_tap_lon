@@ -4,7 +4,7 @@ import com.uet.auction.common.model.Auction;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-puplic class AuctionManager {
+public class AuctionManager {
     private static volatile AuctionManager instance;
     private final Map<String, Auction> activeAuctions;
 
