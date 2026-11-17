@@ -62,7 +62,8 @@ public class Auction extends Entity {
         if (status != AuctionStatus.RUNNING) {
             throw new InvalidBidException("Phiên đấu giá không ở trạng thái đang diễn ra (Trạng thái hiện tại: " + status + ").");
         }
-        if (LocalDateTime.now().isAfter(endTime)) {
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isAfter(endTime)) {
             this.status = AuctionStatus.FINISHED;
             throw new InvalidBidException("Phiên đấu giá đã hết thời gian.");
         }
@@ -71,12 +72,30 @@ public class Auction extends Entity {
                     String.format("Giá đặt (%.2f) phải lớn hơn giá hiện tại (%.2f).", amount, currentHighestBid)
             );
         }
-
+        if (now.isAfter(this.endTime.minusSeconds(30))) {
+            this.endTime = this.endTime.plusSeconds(30);
+        }
         this.currentHighestBid = amount;
         this.currentLeader = bidder;
         BidTransaction tx = new BidTransaction(getId(), bidder, amount);
         this.bidHistory.add(tx);
         return tx;
+    }
+
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+    public Item getItem() {
+        return item;
+    }
+    public Seller getSeller() {
+        return seller;
+    }
+    public List<BidTransaction> getBidHistory() {
+        return new ArrayList<>(bidHistory);
     }
 
     public synchronized void startAuction() {
