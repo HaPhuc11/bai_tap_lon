@@ -1,7 +1,7 @@
 package com.uet.auction.server.service;
 
 import com.uet.auction.common.model.Auction;
-
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 public class AuctionManager {
@@ -29,5 +29,8 @@ public class AuctionManager {
 
     public Auction getAuction(String id) {
         return activeAuctions.get(id);
+    }
+    public Collection<Auction> getAllAuctions() {
+        return activeAuctions.values();
     }
 }
