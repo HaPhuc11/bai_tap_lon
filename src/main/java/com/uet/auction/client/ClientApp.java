@@ -31,4 +31,13 @@ public class ClientApp extends Application {
     }
   }
 
+  public static User getCurrentUser() { return currentUser; }
+  public static void setCurrentUser(User user) { currentUser = user; }
 
+  public static Auction getSelectedAuction() { return selectedAuction; }
+  public static void setSelectedAuction(Auction auction) { selectedAuction = auction; }
+
+  public static void main(String[] args) {
+    launch(args);
+  }
+}
