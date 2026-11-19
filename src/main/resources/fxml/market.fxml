@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefWidth="780" prefHeight="500"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.uet.auction.client.controller.MarketController"
+            style="-fx-padding: 20; -fx-background-color: #f8fafc;">
+
+    <top>
+        <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-padding: 0 0 15 0;">
+            <Label fx:id="welcomeLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="searchField" promptText="Tìm tên sản phẩm..." prefWidth="200" onKeyReleased="#handleSearch"/>
+            <Button fx:id="addProductBtn" text="+ Đăng sản phẩm (Seller)" onAction="#handleOpenSellerView"
+                    style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
+            <Button text="Đăng xuất" onAction="#handleLogout"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TableView fx:id="auctionTable">
+            <columns>
+                <TableColumn fx:id="colName" text="Tên sản phẩm" prefWidth="200"/>
+                <TableColumn fx:id="colType" text="Danh mục" prefWidth="110"/>
+                <TableColumn fx:id="colCurrentBid" text="Giá cao nhất ($)" prefWidth="130"/>
+                <TableColumn fx:id="colLeader" text="Người dẫn đầu" prefWidth="130"/>
+                <TableColumn fx:id="colEndTime" text="Thời gian đóng" prefWidth="160"/>
+            </columns>
+        </TableView>
+    </center>
+
+    <bottom>
+        <HBox spacing="12" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
+            <Button text="Làm mới danh sách" onAction="#refreshTable"/>
+            <Button text="Vào Phòng Đấu Giá Trực Tiếp →" onAction="#handleJoinAuction"
+                    style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 18;"/>
+        </HBox>
+    </bottom>
+</BorderPane>
