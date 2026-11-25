@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="12" prefWidth="520" prefHeight="450"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.uet.auction.client.controller.SellerController"
+      style="-fx-padding: 25; -fx-background-color: #ffffff;">
+
+    <Label text="ĐĂNG SẢN PHẨM &amp; TẠO PHIÊN ĐẤU GIÁ (SELLER)"
+           style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="10">
+        <Label text="Loại sản phẩm:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="typeComboBox" prefWidth="250" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Tên sản phẩm:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="nameField" promptText="VD: MacBook Pro M3" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Mô tả:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <TextField fx:id="descField" promptText="Mô tả chi tiết tình trạng..." GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Giá khởi điểm ($):" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <TextField fx:id="priceField" promptText="VD: 1200.0" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Thông số phụ:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <TextField fx:id="extraField" promptText="Số tháng BH (Đồ điện tử) / Tác giả (Tranh)" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+        <Label text="Thời lượng (phút):" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <TextField fx:id="durationField" text="15" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="statusLabel" textFill="#dc2626"/>
+
+    <HBox spacing="12">
+        <Button text="Tạo Phiên Đấu Giá" onAction="#handleCreateAuction"
+                style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 16;"/>
+        <Button text="Quay lại Sàn đấu giá" onAction="#handleBack"
+                style="-fx-padding: 8 16;"/>
+    </HBox>
+</VBox>
