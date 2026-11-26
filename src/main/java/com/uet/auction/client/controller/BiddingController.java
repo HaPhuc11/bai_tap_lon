@@ -43,7 +43,6 @@ public class BiddingController {
         itemTitleLabel.setText(auction.getItem().getName() + " (" + auction.getItem().getType() + ")");
         descLabel.setText("Mô tả: " + auction.getItem().getDescription());
 
-        // Khởi tạo biểu đồ đường (Realtime Price Curve)
         priceSeries = new XYChart.Series<>();
         priceSeries.setName("Giá cao nhất ($)");
         priceSeries.getData().add(new XYChart.Data<>("Khởi điểm", auction.getItem().getStartPrice()));
@@ -51,6 +50,18 @@ public class BiddingController {
 
         updateUI();
         startCountdownTimer();
+        com.uet.auction.client.network.AuctionSocketClient socketClient =
+        com.uet.auction.client.network.AuctionSocketClient.getInstance();
+        socketClient.connect();
+        socketClient.setOnMessageCallback(msg -> {
+            if ("BID_UPDATE".equals(msg.getType()) && auction.getId().equals(msg.getAuctionId())) {
+                String timePoint = LocalDateTime.now().format(TIME_FMT);
+                priceSeries.getData().add(new XYChart.Data<>(timePoint, msg.getAmount()));
+                feedbackLabel.setStyle("-fx-text-fill: #2563eb;");
+                feedbackLabel.setText(msg.getMessage());
+                updateUI();
+            }
+        });
     }
 
     private void startCountdownTimer() {
@@ -89,7 +100,6 @@ public class BiddingController {
             autoBidEngine.triggerAutoBidding(auction);
             AuctionDAO.getInstance().saveAuctions();
 
-            // Cập nhật điểm mới lên biểu đồ đường ngay lập tức
             String timePoint = LocalDateTime.now().format(TIME_FMT);
             priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
 
