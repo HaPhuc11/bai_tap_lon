@@ -1,0 +1,61 @@
+package com.uet.auction.common.dto;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+public class SocketMessage {
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private String type;        // "BID_REQUEST", "BID_UPDATE", "ERROR"
+    private String auctionId;
+    private String username;
+    private double amount;
+    private String endTime;
+    private String message;
+
+    public SocketMessage() {
+    }
+
+    public SocketMessage(String type, String auctionId, String username, double amount, String endTime, String message) {
+        this.type = type;
+        this.auctionId = auctionId;
+        this.username = username;
+        this.amount = amount;
+        this.endTime = endTime;
+        this.message = message;
+    }
+
+    public String toJson() {
+        try {
+            return MAPPER.writeValueAsString(this);
+        } catch (JsonProcessingException e) {
+            return "{}";
+        }
+    }
+
+    public static SocketMessage fromJson(String json) {
+        try {
+            return MAPPER.readValue(json, SocketMessage.class);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+
+    public String getAuctionId() { return auctionId; }
+    public void setAuctionId(String auctionId) { this.auctionId = auctionId; }
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public double getAmount() { return amount; }
+    public void setAmount(double amount) { this.amount = amount; }
+
+    public String getEndTime() { return endTime; }
+    public void setEndTime(String endTime) { this.endTime = endTime; }
+
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+}
