@@ -19,6 +19,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.File;
+
 public class BiddingController {
     @FXML private Label itemTitleLabel;
     @FXML private Label descLabel;
@@ -32,6 +36,7 @@ public class BiddingController {
     @FXML private LineChart<String, Number> priceChart;
     @FXML private ListView<String> activityLogList;
     @FXML private TextField chatField;
+    @FXML private ImageView itemImageView;
 
     private Auction auction;
     private XYChart.Series<String, Number> priceSeries;
@@ -46,6 +51,19 @@ public class BiddingController {
 
         itemTitleLabel.setText(auction.getItem().getName() + " (" + auction.getItem().getType() + ")");
         descLabel.setText("Mô tả: " + auction.getItem().getDescription());
+
+        String imgPath = auction.getItem().getImagePath();
+        if (itemImageView != null) {
+            if (imgPath != null && !imgPath.isBlank()) {
+                String uri = imgPath.startsWith("http") ? imgPath : new File(imgPath).toURI().toString();
+                itemImageView.setImage(new Image(uri, true));
+                itemImageView.setVisible(true);
+                itemImageView.setManaged(true);
+            } else {
+                itemImageView.setVisible(false);
+                itemImageView.setManaged(false);
+            }
+        }
 
         priceSeries = new XYChart.Series<>();
         priceSeries.setName("Giá cao nhất ($)");
