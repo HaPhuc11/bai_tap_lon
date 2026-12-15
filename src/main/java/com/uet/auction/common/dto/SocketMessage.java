@@ -4,9 +4,16 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class SocketMessage {
+    public static final String TYPE_BID_REQUEST = "BID_REQUEST";
+    public static final String TYPE_BID_UPDATE = "BID_UPDATE";
+    public static final String TYPE_AUCTION_CLOSED = "AUCTION_CLOSED";
+    public static final String TYPE_CHAT_MESSAGE = "CHAT_MESSAGE";
+    public static final String TYPE_OUTBID_ALERT = "OUTBID_ALERT";
+    public static final String TYPE_ERROR = "ERROR";
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private String type;        // "BID_REQUEST", "BID_UPDATE", "ERROR"
+    private String type;
     private String auctionId;
     private String username;
     private double amount;
