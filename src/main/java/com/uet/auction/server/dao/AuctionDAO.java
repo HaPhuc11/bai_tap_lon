@@ -17,7 +17,7 @@ public class AuctionDAO implements IAuctionRepository {
     private static final AuctionDAO instance = new AuctionDAO();
 
     private AuctionDAO() {
-        UserDAO.getInstance(); // Đảm bảo bảng users và seller_uet tồn tại trước (khóa ngoại)
+        UserDAO.getInstance();
         loadAuctions();
         if (AuctionManager.getInstance().getAllAuctions().isEmpty()) {
             seedDefaultAuctions();
@@ -121,9 +121,20 @@ public class AuctionDAO implements IAuctionRepository {
                 LocalDateTime start = LocalDateTime.parse(rs.getString("start_time"));
                 LocalDateTime end = LocalDateTime.parse(rs.getString("end_time"));
 
-                // Lưu ý: Khi Gói 2 (HaPhuc11) thêm constructor Auction(String id, ...),
-                // đổi dòng dưới thành truyền rs.getString("id") để giữ nguyên auctionId.
-                Auction auction = new Auction(item, seller, start, end);
+
+                String id = rs.getString("id");
+                double currentHighest = rs.getDouble("current_highest_bid");
+                String leaderUser = rs.getString("leader_username");
+                String statusName = rs.getString("status");
+
+                Bidder leader = null;
+                if (leaderUser != null && !leaderUser.isBlank()) {
+                    User lu = UserDAO.getInstance().findByUsername(leaderUser);
+                    leader = (lu instanceof Bidder b) ? b : new Bidder(leaderUser, "123", leaderUser + "@uet.edu.vn");
+                }
+
+                Auction auction = new Auction(id, item, seller, start, end,
+                    currentHighest, leader, statusName);
                 if (end.isAfter(LocalDateTime.now())) {
                     auction.startAuction();
                 }
