@@ -34,7 +34,11 @@ public class LoginController {
             return;
         }
         ClientApp.setCurrentUser(user);
-        ClientApp.switchScene("/fxml/market.fxml", "Sàn Đấu Giá UET - Xin chào " + user.getUsername());
+        if ("ADMIN".equalsIgnoreCase(user.getRole())) {
+            ClientApp.switchScene("/fxml/admin.fxml", "Quản Trị Hệ Thống UET - " + user.getUsername());
+        } else {
+            ClientApp.switchScene("/fxml/market.fxml", "Sàn Đấu Giá UET - Xin chào " + user.getUsername());
+        }
     }
 
     @FXML
