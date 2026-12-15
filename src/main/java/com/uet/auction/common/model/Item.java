@@ -28,6 +28,9 @@ public abstract class Item extends Entity {
     }
 
     public void setStartPrice(double startPrice) {
+        if (startPrice < 0) {
+            throw new IllegalArgumentException("Giá khởi điểm không được âm");
+        }
         this.startPrice = startPrice;
     }
 
@@ -81,6 +84,7 @@ class Electronics extends Item {
 
     @Override
     public void printInfo() {
+        super.printInfo();
         System.out.println(
                 "Công suất (kW): " + this.getPowerConsume() + "\n" +
                 "Bảo hành: " + this.warrantyMonths + " tháng"
@@ -121,6 +125,7 @@ class Art extends Item {
 
     @Override
     public void printInfo() {
+        super.printInfo();
         System.out.println(
                "Tác giả: " + this.artistName + "\n" +
                "Năm sáng tác: " + this.creationYear
@@ -160,6 +165,9 @@ class Vehicle extends Item {
     }
 
     public String getVehicleType(VehicleType type) {
+        if (type == null) {
+            return "Không xác định";
+        }
         return switch (type) {
             case BIKE -> "Xe đạp";
             case E_BIKE -> "Xe đạp điện";
@@ -191,6 +199,7 @@ class Vehicle extends Item {
 
     @Override
     public void printInfo() {
+        super.printInfo();
         System.out.println(
                 "Loại xe: " + this.getVehicleType(type) + "\n" +
                 "Trạng thái: " + (isNew ? "hàng mới" : "hàng cũ")
