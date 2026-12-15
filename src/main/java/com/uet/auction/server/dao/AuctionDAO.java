@@ -51,13 +51,14 @@ public class AuctionDAO implements IAuctionRepository {
     public synchronized void saveAuctions() {
         String sql = """
             INSERT INTO auctions(id, item_name, item_desc, item_type, start_price, current_highest_bid,
-                                 seller_username, leader_username, status, start_time, end_time)
-            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 seller_username, leader_username, status, start_time, end_time, image_path)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 current_highest_bid = excluded.current_highest_bid,
                 leader_username = excluded.leader_username,
                 status = excluded.status,
-                end_time = excluded.end_time
+                end_time = excluded.end_time,
+                image_path = excluded.image_path
             """;
 
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
@@ -74,6 +75,7 @@ public class AuctionDAO implements IAuctionRepository {
                 ps.setString(9, String.valueOf(a.getStatus()));
                 ps.setString(10, a.getStartTime().toString());
                 ps.setString(11, a.getEndTime().toString());
+                ps.setString(12, a.getItem().getImagePath());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -100,7 +102,7 @@ public class AuctionDAO implements IAuctionRepository {
 
     @Override
     public final synchronized void loadAuctions() {
-        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, start_time, end_time FROM auctions";
+        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, start_time, end_time, image_path FROM auctions";
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -118,6 +120,7 @@ public class AuctionDAO implements IAuctionRepository {
 
                 Object defaultExtra = "ART".equalsIgnoreCase(type) ? "Khuyết danh" : 12;
                 Item item = ItemFactory.createItem(type, name, desc, startPrice, defaultExtra);
+                item.setImagePath(rs.getString("image_path"));
                 LocalDateTime start = LocalDateTime.parse(rs.getString("start_time"));
                 LocalDateTime end = LocalDateTime.parse(rs.getString("end_time"));
 

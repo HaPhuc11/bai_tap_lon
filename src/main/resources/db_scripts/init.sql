@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     status TEXT NOT NULL,
     start_time TEXT NOT NULL,
     end_time TEXT NOT NULL,
+    image_path TEXT,
     FOREIGN KEY (seller_username) REFERENCES users(username)
 );
 
