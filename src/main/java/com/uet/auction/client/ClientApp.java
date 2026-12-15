@@ -29,6 +29,7 @@ public class ClientApp extends Application {
     } catch (Exception e) {
       e.printStackTrace();
     }
+    scene.getStylesheets().add(ClientApp.class.getResource("/css/style.css").toExternalForm());
   }
 
   public static User getCurrentUser() { return currentUser; }
