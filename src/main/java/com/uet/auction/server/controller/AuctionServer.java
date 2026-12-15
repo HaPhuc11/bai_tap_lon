@@ -2,6 +2,8 @@ package com.uet.auction.server.controller;
 
 import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.dao.UserDAO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -10,23 +12,27 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class AuctionServer {
+  private static final Logger logger = LoggerFactory.getLogger(AuctionServer.class);
   public static final int PORT = 8888;
   private final ExecutorService clientPool = Executors.newCachedThreadPool();
+  private final AuctionScheduler scheduler = new AuctionScheduler();
 
   public void start() {
     UserDAO.getInstance();
     AuctionDAO.getInstance();
-    System.out.println("=== AUCTION SOCKET SERVER ĐANG CHẠY TẠI CỔNG " + PORT + " ===");
+    scheduler.start();
+    logger.info(" Auction Socket Server Đang Chạy Tại Cổng {} ", PORT);
 
     try (ServerSocket serverSocket = new ServerSocket(PORT)) {
       while (!serverSocket.isClosed()) {
         Socket clientSocket = serverSocket.accept();
-        System.out.println("Kết nối mới từ: " + clientSocket.getRemoteSocketAddress());
+        logger.info("Kết nối mới từ: {}", clientSocket.getRemoteSocketAddress());
         clientPool.submit(new ClientHandler(clientSocket));
       }
     } catch (IOException e) {
-      System.err.println("Lỗi Server: " + e.getMessage());
+      logger.error("Lỗi Server: {}", e.getMessage(), e);
     } finally {
+      scheduler.stop();
       clientPool.shutdown();
     }
   }
