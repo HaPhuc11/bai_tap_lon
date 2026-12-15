@@ -71,10 +71,9 @@ public class ClientHandler implements Runnable, AuctionObserver {
 
     try {
       auction.placeBid(bidder, req.getAmount());
-      AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), req.getAmount());
-
       SERVER_AUTO_BID.triggerAutoBidding(auction);
       AuctionDAO.getInstance().saveAuctions();
+      AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), req.getAmount());
 
       AuctionSubject.getInstance().notifyBidUpdated(
           auction,

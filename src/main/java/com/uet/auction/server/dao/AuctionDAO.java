@@ -102,7 +102,7 @@ public class AuctionDAO implements IAuctionRepository {
 
     @Override
     public final synchronized void loadAuctions() {
-        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, start_time, end_time, image_path FROM auctions";
+        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, status, start_time, end_time, image_path FROM auctions";
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

@@ -165,9 +165,9 @@ public class BiddingController {
 
             // Chế độ Local (khi không bật AuctionServer)
             auction.placeBid(bidder, amount);
-            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), amount);
             autoBidEngine.triggerAutoBidding(auction);
             AuctionDAO.getInstance().saveAuctions();
+            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), amount);
 
             String timePoint = LocalDateTime.now().format(TIME_FMT);
             priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
