@@ -1,24 +1,23 @@
 package com.uet.auction.server.dao;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.uet.auction.common.model.*;
 import com.uet.auction.server.service.AuctionManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
-public class AuctionDAO {
-    private static final String FILE_PATH = "data/auctions.json";
+public class AuctionDAO implements IAuctionRepository {
+    private static final Logger logger = LoggerFactory.getLogger(AuctionDAO.class);
     private static final AuctionDAO instance = new AuctionDAO();
-    private final ObjectMapper mapper;
 
     private AuctionDAO() {
-        this.mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+        UserDAO.getInstance(); // Đảm bảo bảng users và seller_uet tồn tại trước (khóa ngoại)
         loadAuctions();
         if (AuctionManager.getInstance().getAllAuctions().isEmpty()) {
             seedDefaultAuctions();
@@ -48,64 +47,92 @@ public class AuctionDAO {
         saveAuctions();
     }
 
+    @Override
     public synchronized void saveAuctions() {
-        try {
-            File file = new File(FILE_PATH);
-            if (file.getParentFile() != null) {
-                file.getParentFile().mkdirs();
-            }
-            ArrayNode arrayNode = mapper.createArrayNode();
+        String sql = """
+            INSERT INTO auctions(id, item_name, item_desc, item_type, start_price, current_highest_bid,
+                                 seller_username, leader_username, status, start_time, end_time)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                current_highest_bid = excluded.current_highest_bid,
+                leader_username = excluded.leader_username,
+                status = excluded.status,
+                end_time = excluded.end_time
+            """;
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             for (Auction a : AuctionManager.getInstance().getAllAuctions()) {
-                ObjectNode node = mapper.createObjectNode();
-                node.put("auctionId", a.getId());
-                node.put("itemName", a.getItem().getName());
-                node.put("itemDesc", a.getItem().getDescription());
-                node.put("itemType", a.getItem().getType().toUpperCase());
-                node.put("startPrice", a.getItem().getStartPrice());
-                node.put("currentHighestBid", a.getCurrentHighestBid());
-                node.put("sellerUsername", a.getSeller().getUsername());
-                node.put("leaderUsername", a.getCurrentLeader() != null ? a.getCurrentLeader().getUsername() : "");
-                node.put("startTime", a.getStartTime().toString());
-                node.put("endTime", a.getEndTime().toString());
-                arrayNode.add(node);
+                ps.setString(1, a.getId());
+                ps.setString(2, a.getItem().getName());
+                ps.setString(3, a.getItem().getDescription());
+                ps.setString(4, a.getItem().getType().toUpperCase());
+                ps.setDouble(5, a.getItem().getStartPrice());
+                ps.setDouble(6, a.getCurrentHighestBid());
+                ps.setString(7, a.getSeller().getUsername());
+                ps.setString(8, a.getCurrentLeader() != null ? a.getCurrentLeader().getUsername() : null);
+                ps.setString(9, String.valueOf(a.getStatus()));
+                ps.setString(10, a.getStartTime().toString());
+                ps.setString(11, a.getEndTime().toString());
+                ps.addBatch();
             }
-            mapper.writeValue(file, arrayNode);
-        } catch (IOException e) {
-            System.err.println("Lỗi lưu file auctions.json: " + e.getMessage());
+            ps.executeBatch();
+        } catch (SQLException e) {
+            logger.error("Lỗi lưu bảng auctions: {}", e.getMessage(), e);
         }
     }
 
-    public final synchronized void loadAuctions() {
-        File file = new File(FILE_PATH);
-        if (!file.exists()) {
-            return;
+    @Override
+    public synchronized void saveBidTransaction(String auctionId, String bidderUsername, double amount) {
+        String sql = "INSERT INTO bid_transactions(id, auction_id, bidder_username, amount, created_at) VALUES(?, ?, ?, ?, ?)";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, UUID.randomUUID().toString());
+            ps.setString(2, auctionId);
+            ps.setString(3, bidderUsername);
+            ps.setDouble(4, amount);
+            ps.setString(5, LocalDateTime.now().toString());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            logger.error("Lỗi lưu giao dịch bid: {}", e.getMessage(), e);
         }
-        try {
-            JsonNode root = mapper.readTree(file);
-            if (root.isArray()) {
-                for (JsonNode node : root) {
-                    String type = node.get("itemType").asText("ELECTRONICS");
-                    String name = node.get("itemName").asText();
-                    String desc = node.get("itemDesc").asText();
-                    double startPrice = node.get("startPrice").asDouble();
-                    String sellerUser = node.get("sellerUsername").asText("seller_uet");
+    }
 
-                    User u = UserDAO.getInstance().findByUsername(sellerUser);
-                    Seller seller = (u instanceof Seller s) ? s : new Seller(sellerUser, "123", sellerUser + "@uet.edu.vn");
+    @Override
+    public final synchronized void loadAuctions() {
+        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, start_time, end_time FROM auctions";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-                    Item item = ItemFactory.createItem(type, name, desc, startPrice, 12);
-                    LocalDateTime start = LocalDateTime.parse(node.get("startTime").asText());
-                    LocalDateTime end = LocalDateTime.parse(node.get("endTime").asText());
+            int count = 0;
+            while (rs.next()) {
+                String type = rs.getString("item_type");
+                String name = rs.getString("item_name");
+                String desc = rs.getString("item_desc");
+                double startPrice = rs.getDouble("start_price");
+                String sellerUser = rs.getString("seller_username");
 
-                    Auction auction = new Auction(item, seller, start, end);
-                    if (end.isAfter(LocalDateTime.now())) {
-                        auction.startAuction();
-                    }
-                    AuctionManager.getInstance().addAuction(auction);
+                User u = UserDAO.getInstance().findByUsername(sellerUser);
+                Seller seller = (u instanceof Seller s) ? s : new Seller(sellerUser, "123", sellerUser + "@uet.edu.vn");
+
+                Object defaultExtra = "ART".equalsIgnoreCase(type) ? "Khuyết danh" : 12;
+                Item item = ItemFactory.createItem(type, name, desc, startPrice, defaultExtra);
+                LocalDateTime start = LocalDateTime.parse(rs.getString("start_time"));
+                LocalDateTime end = LocalDateTime.parse(rs.getString("end_time"));
+
+                // Lưu ý: Khi Gói 2 (HaPhuc11) thêm constructor Auction(String id, ...),
+                // đổi dòng dưới thành truyền rs.getString("id") để giữ nguyên auctionId.
+                Auction auction = new Auction(item, seller, start, end);
+                if (end.isAfter(LocalDateTime.now())) {
+                    auction.startAuction();
                 }
+                AuctionManager.getInstance().addAuction(auction);
+                count++;
             }
-        } catch ( Exception e) {
-            System.err.println("Lỗi đọc file auctions.json: " + e.getMessage());
+            logger.info("Đã nạp {} phiên đấu giá từ SQLite", count);
+        } catch (Exception e) {
+            logger.error("Lỗi đọc bảng auctions: {}", e.getMessage(), e);
         }
     }
 }
