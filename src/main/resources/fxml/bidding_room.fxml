@@ -3,7 +3,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane prefWidth="860" prefHeight="560"
+<BorderPane prefWidth="960" prefHeight="600"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.uet.auction.client.controller.BiddingController"
             style="-fx-padding: 20; -fx-background-color: #ffffff;">
@@ -18,7 +18,8 @@
     </top>
 
     <left>
-        <VBox spacing="12" prefWidth="320" style="-fx-padding: 15; -fx-background-color: #f1f5f9; -fx-background-radius: 8;">
+        <VBox spacing="10" prefWidth="310"
+              style="-fx-padding: 15; -fx-background-color: #f1f5f9; -fx-background-radius: 8;">
             <Label fx:id="descLabel" wrapText="true"/>
             <Separator/>
             <Label fx:id="currentBidLabel" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
@@ -36,7 +37,7 @@
             <Label text="ĐẤU GIÁ TỰ ĐỘNG (AUTO-BID)" style="-fx-font-weight: bold;"/>
             <TextField fx:id="maxBidField" promptText="Giá tối đa (maxBid)"/>
             <TextField fx:id="incrementField" promptText="Bước giá (increment)"/>
-            <Button text="Kích hoạt Auto-Bid" onAction="#handleRegisterAutoBid"
+            <Button text="Kích hoạt Auto-Bid" onAction="#handleRegisterAutoBid" maxWidth="Infinity"
                     style="-fx-background-color: #7c3aed; -fx-text-fill: white; -fx-font-weight: bold;"/>
 
             <Label fx:id="feedbackLabel" wrapText="true" textFill="#dc2626"/>
@@ -44,14 +45,25 @@
     </left>
 
     <center>
-        <LineChart fx:id="priceChart" title="Biểu đồ Biến động Giá theo Thời gian thực (Realtime Price Curve)" animated="false">
-            <xAxis>
-                <CategoryAxis label="Thời điểm đặt giá"/>
-            </xAxis>
-            <yAxis>
-                <NumberAxis label="Mức giá ($)" forceZeroInRange="false"/>
-            </yAxis>
-        </LineChart>
+        <VBox spacing="12" style="-fx-padding: 0 0 0 15;">
+            <LineChart fx:id="priceChart" title="Biểu đồ Biến động Giá theo Thời gian thực (Realtime Price Curve)"
+                       animated="false" prefHeight="320" VBox.vgrow="ALWAYS">
+                <xAxis>
+                    <CategoryAxis label="Thời điểm đặt giá"/>
+                </xAxis>
+                <yAxis>
+                    <NumberAxis label="Mức giá ($)" forceZeroInRange="false"/>
+                </yAxis>
+            </LineChart>
+
+            <Label text="Lịch sử đặt giá &amp; Chat phòng đấu giá (Realtime):" style="-fx-font-weight: bold;"/>
+            <ListView fx:id="activityLogList" prefHeight="130"/>
+            <HBox spacing="8">
+                <TextField fx:id="chatField" promptText="Nhập tin nhắn chat trong phòng đấu giá..."
+                           HBox.hgrow="ALWAYS" onAction="#handleSendChat"/>
+                <Button text="Gửi chat" onAction="#handleSendChat"
+                        style="-fx-background-color: #0f766e; -fx-text-fill: white; -fx-font-weight: bold;"/>
+            </HBox>
+        </VBox>
     </center>
 </BorderPane>
-

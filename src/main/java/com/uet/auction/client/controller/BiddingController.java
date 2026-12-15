@@ -1,6 +1,8 @@
 package com.uet.auction.client.controller;
 
 import com.uet.auction.client.ClientApp;
+import com.uet.auction.client.network.AuctionSocketClient;
+import com.uet.auction.common.dto.SocketMessage;
 import com.uet.auction.common.exception.InvalidBidException;
 import com.uet.auction.common.model.*;
 import com.uet.auction.server.dao.AuctionDAO;
@@ -28,6 +30,8 @@ public class BiddingController {
     @FXML private TextField incrementField;
     @FXML private Label feedbackLabel;
     @FXML private LineChart<String, Number> priceChart;
+    @FXML private ListView<String> activityLogList;
+    @FXML private TextField chatField;
 
     private Auction auction;
     private XYChart.Series<String, Number> priceSeries;
@@ -50,18 +54,56 @@ public class BiddingController {
 
         updateUI();
         startCountdownTimer();
-        com.uet.auction.client.network.AuctionSocketClient socketClient =
-        com.uet.auction.client.network.AuctionSocketClient.getInstance();
+
+        AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
         socketClient.connect();
-        socketClient.setOnMessageCallback(msg -> {
-            if ("BID_UPDATE".equals(msg.getType()) && auction.getId().equals(msg.getAuctionId())) {
-                String timePoint = LocalDateTime.now().format(TIME_FMT);
-                priceSeries.getData().add(new XYChart.Data<>(timePoint, msg.getAmount()));
+        socketClient.setOnMessageCallback(this::handleServerMessage);
+    }
+
+    private void handleServerMessage(SocketMessage msg) {
+        if (!auction.getId().equals(msg.getAuctionId())) return;
+        String nowStr = LocalDateTime.now().format(TIME_FMT);
+
+        switch (msg.getType()) {
+            case SocketMessage.TYPE_BID_UPDATE -> {
+                if (msg.getAmount() > 0) {
+                    currentBidLabel.setText(String.format("Giá hiện tại: $%.2f", msg.getAmount()));
+                    leaderLabel.setText("Người dẫn đầu: " + msg.getUsername());
+                    priceSeries.getData().add(new XYChart.Data<>(nowStr, msg.getAmount()));
+                }
                 feedbackLabel.setStyle("-fx-text-fill: #2563eb;");
                 feedbackLabel.setText(msg.getMessage());
-                updateUI();
+                appendLog("[" + nowStr + "] " + msg.getMessage());
             }
-        });
+            case SocketMessage.TYPE_CHAT_MESSAGE -> {
+                appendLog("[" + nowStr + "] [Chat] " + msg.getUsername() + ": " + msg.getMessage());
+            }
+            case SocketMessage.TYPE_OUTBID_ALERT -> {
+                User me = ClientApp.getCurrentUser();
+                if (me != null && me.getUsername().equals(msg.getUsername())) {
+                    feedbackLabel.setStyle("-fx-text-fill: #d97706;");
+                    feedbackLabel.setText("⚠ " + msg.getMessage());
+                    appendLog("[" + nowStr + "] ⚠ " + msg.getMessage());
+                }
+            }
+            case SocketMessage.TYPE_AUCTION_CLOSED -> {
+                countdownLabel.setText("ĐÃ KẾT THÚC PHIÊN");
+                feedbackLabel.setStyle("-fx-text-fill: #dc2626;");
+                feedbackLabel.setText(msg.getMessage());
+                appendLog("[" + nowStr + "] " + msg.getMessage());
+            }
+            case SocketMessage.TYPE_ERROR -> {
+                feedbackLabel.setStyle("-fx-text-fill: #dc2626;");
+                feedbackLabel.setText("Lỗi từ Server: " + msg.getMessage());
+            }
+            default -> { }
+        }
+    }
+
+    private void appendLog(String line) {
+        if (activityLogList != null) {
+            activityLogList.getItems().add(0, line);
+        }
     }
 
     private void startCountdownTimer() {
@@ -76,7 +118,6 @@ public class BiddingController {
                 long secs = secondsLeft % 60;
                 countdownLabel.setText(String.format("Thời gian còn lại: %02d:%02d", mins, secs));
             }
-            updateUI();
         }));
         timer.setCycleCount(Timeline.INDEFINITE);
         timer.play();
@@ -96,12 +137,23 @@ public class BiddingController {
             Bidder bidder = (user instanceof Bidder b)
                     ? b : new Bidder(user.getUsername(), "123", user.getEmail());
 
+            AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
+            if (socketClient.isConnected()) {
+                // Chế độ Client-Server: gửi yêu cầu đặt giá qua Socket TCP
+                socketClient.sendBidRequest(auction.getId(), bidder.getUsername(), amount);
+                bidAmountField.clear();
+                return;
+            }
+
+            // Chế độ Local (khi không bật AuctionServer)
             auction.placeBid(bidder, amount);
+            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), amount);
             autoBidEngine.triggerAutoBidding(auction);
             AuctionDAO.getInstance().saveAuctions();
 
             String timePoint = LocalDateTime.now().format(TIME_FMT);
             priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
+            appendLog("[" + timePoint + "] " + bidder.getUsername() + " đặt giá $" + amount);
 
             feedbackLabel.setStyle("-fx-text-fill: #16a34a;");
             feedbackLabel.setText("Đặt giá thành công!");
@@ -128,6 +180,7 @@ public class BiddingController {
 
             String timePoint = LocalDateTime.now().format(TIME_FMT);
             priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
+            appendLog("[" + timePoint + "] " + bidder.getUsername() + " kích hoạt Auto-Bid tới $" + maxBid);
 
             feedbackLabel.setStyle("-fx-text-fill: #16a34a;");
             feedbackLabel.setText("Đã kích hoạt Auto-Bid tới mức $" + maxBid);
@@ -139,9 +192,24 @@ public class BiddingController {
     }
 
     @FXML
+    private void handleSendChat() {
+        String text = chatField.getText().trim();
+        if (text.isEmpty()) return;
+        User user = ClientApp.getCurrentUser();
+        String username = user != null ? user.getUsername() : "guest";
+
+        AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
+        if (socketClient.isConnected()) {
+            socketClient.sendChatMessage(auction.getId(), username, text);
+        } else {
+            appendLog("[" + LocalDateTime.now().format(TIME_FMT) + "] [Chat] " + username + ": " + text);
+        }
+        chatField.clear();
+    }
+
+    @FXML
     private void handleBack() {
         if (timer != null) timer.stop();
         ClientApp.switchScene("/fxml/market.fxml", "Sàn Đấu Giá UET");
     }
 }
-
