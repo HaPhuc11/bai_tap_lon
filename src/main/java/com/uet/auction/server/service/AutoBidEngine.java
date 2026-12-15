@@ -38,10 +38,11 @@ public class AutoBidEngine {
         queue.add(first);
 
         if (Double.compare(first.getMaxBid(), second.getMaxBid()) == 0) {
-            if (!first.getBidder().equals(auction.getCurrentLeader()) && first.getMaxBid() > auction.getCurrentHighestBid()) {
+            if (first.getMaxBid() > auction.getCurrentHighestBid()) {
                 auction.placeBid(first.getBidder(), first.getMaxBid());
             }
-        } else {
+        }
+         else {
             double winningAmount = Math.min(first.getMaxBid(), second.getMaxBid() + first.getIncrement());
             if (winningAmount > auction.getCurrentHighestBid()) {
                 auction.placeBid(first.getBidder(), winningAmount);
