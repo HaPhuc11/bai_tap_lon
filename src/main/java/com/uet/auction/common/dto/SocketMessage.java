@@ -10,6 +10,14 @@ public class SocketMessage {
     public static final String TYPE_CHAT_MESSAGE = "CHAT_MESSAGE";
     public static final String TYPE_OUTBID_ALERT = "OUTBID_ALERT";
     public static final String TYPE_ERROR = "ERROR";
+    public static final String TYPE_LOGIN_REQUEST = "LOGIN_REQUEST";
+    public static final String TYPE_LOGIN_RESPONSE = "LOGIN_RESPONSE";
+    public static final String TYPE_REGISTER_REQUEST = "REGISTER_REQUEST";
+    public static final String TYPE_REGISTER_RESPONSE = "REGISTER_RESPONSE";
+    public static final String TYPE_LIST_AUCTIONS_REQUEST = "LIST_AUCTIONS_REQUEST";
+    public static final String TYPE_LIST_AUCTIONS_RESPONSE = "LIST_AUCTIONS_RESPONSE";
+    public static final String TYPE_CREATE_AUCTION_REQUEST = "CREATE_AUCTION_REQUEST";
+    public static final String TYPE_CREATE_AUCTION_RESPONSE = "CREATE_AUCTION_RESPONSE";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -19,6 +27,7 @@ public class SocketMessage {
     private double amount;
     private String endTime;
     private String message;
+    private String payload;
 
     public SocketMessage() {
     }
@@ -65,4 +74,7 @@ public class SocketMessage {
 
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+
+    public String getPayload() { return payload; }
+    public void setPayload(String payload) { this.payload = payload; }
 }

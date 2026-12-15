@@ -14,8 +14,8 @@ import java.util.function.Consumer;
 
 public class AuctionSocketClient {
     private static final Logger logger = LoggerFactory.getLogger(AuctionSocketClient.class);
-    private static final String HOST = "127.0.0.1";
-    private static final int PORT = 8888;
+    private static final String HOST = "kodama.proxy.rlwy.net";
+    private static final int PORT = 52926;
     private static final AuctionSocketClient instance = new AuctionSocketClient();
 
     private Socket socket;
