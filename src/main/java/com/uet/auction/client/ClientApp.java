@@ -24,13 +24,31 @@ public class ClientApp extends Application {
     try {
       FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource(fxmlPath));
       Parent root = loader.load();
-      Scene scene = new Scene(root);
-      var cssUrl = ClientApp.class.getResource("/css/style.css");
-      if (cssUrl != null) {
-        scene.getStylesheets().add(cssUrl.toExternalForm());
+      Scene currentScene = primaryStage.getScene();
+
+      if (currentScene == null) {
+        Scene scene = new Scene(root);
+        var cssUrl = ClientApp.class.getResource("/css/style.css");
+        if (cssUrl != null) {
+          scene.getStylesheets().add(cssUrl.toExternalForm());
+        }
+        primaryStage.setScene(scene);
+      } else {
+        currentScene.setRoot(root);
+        
+        if (!primaryStage.isMaximized() && !primaryStage.isFullScreen()) {
+          double prefW = root.prefWidth(-1);
+          double prefH = root.prefHeight(-1);
+          if (prefW > currentScene.getWidth()) {
+            primaryStage.setWidth(prefW + 16);
+          }
+          if (prefH > currentScene.getHeight()) {
+            primaryStage.setHeight(prefH + 39);
+          }
+        }
       }
+
       primaryStage.setTitle(title);
-      primaryStage.setScene(scene);
     } catch (Exception e) {
       System.err.println("Lỗi chuyển màn hình " + fxmlPath + ": " + e.getMessage());
     }
