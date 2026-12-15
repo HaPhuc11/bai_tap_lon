@@ -19,7 +19,7 @@ public class SecurityAndMockRepositoryTest {
         String hash = PasswordHasher.hash(raw);
 
         assertNotEquals(raw, hash);
-        assertTrue(hash.startsWith("2a"));
+        assertTrue(hash.startsWith("$2a$"));
         assertTrue(PasswordHasher.verify(raw, hash));
         assertFalse(PasswordHasher.verify("wrong_password", hash));
     }
