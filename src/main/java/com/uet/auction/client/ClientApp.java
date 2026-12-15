@@ -24,13 +24,19 @@ public class ClientApp extends Application {
     try {
       FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource(fxmlPath));
       Parent root = loader.load();
+      Scene scene = new Scene(root);
+      var cssUrl = ClientApp.class.getResource("/css/style.css");
+      if (cssUrl != null) {
+        scene.getStylesheets().add(cssUrl.toExternalForm());
+      }
       primaryStage.setTitle(title);
-      primaryStage.setScene(new Scene(root));
+      primaryStage.setScene(scene);
     } catch (Exception e) {
-      e.printStackTrace();
+      System.err.println("Lỗi chuyển màn hình " + fxmlPath + ": " + e.getMessage());
     }
-    scene.getStylesheets().add(ClientApp.class.getResource("/css/style.css").toExternalForm());
   }
+
+
 
   public static User getCurrentUser() { return currentUser; }
   public static void setCurrentUser(User user) { currentUser = user; }
