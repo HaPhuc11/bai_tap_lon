@@ -10,9 +10,17 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 public class SellerController {
     @FXML private ComboBox<String> typeComboBox;
@@ -22,12 +30,15 @@ public class SellerController {
     @FXML private TextField extraField;
     @FXML private TextField durationField;
     @FXML private Label statusLabel;
+    @FXML private Label imagePathLabel;
+    @FXML private ImageView previewImageView;
     @FXML private TableView<Auction> myAuctionTable;
     @FXML private TableColumn<Auction, String> colName;
     @FXML private TableColumn<Auction, String> colType;
     @FXML private TableColumn<Auction, Number> colPrice;
     @FXML private TableColumn<Auction, String> colStatus;
 
+    private String selectedImagePath;
     private final ObservableList<Auction> myAuctions = FXCollections.observableArrayList();
 
     @FXML
@@ -49,6 +60,9 @@ public class SellerController {
                 nameField.setText(item.getName());
                 descField.setText(item.getDescription());
                 priceField.setText(String.valueOf(item.getStartPrice()));
+                selectedImagePath = item.getImagePath();
+                imagePathLabel.setText(selectedImagePath != null ? new File(selectedImagePath).getName() : "Chưa chọn ảnh");
+                showPreview(selectedImagePath);
             }
         });
 
@@ -69,6 +83,44 @@ public class SellerController {
     }
 
     @FXML
+    private void handleChooseImage() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Chọn ảnh sản phẩm");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Hình ảnh", "*.png", "*.jpg", "*.jpeg", "*.webp")
+        );
+        File chosen = chooser.showOpenDialog(nameField.getScene().getWindow());
+        if (chosen == null) return;
+
+        try {
+            Path imgDir = Path.of("data", "images");
+            Files.createDirectories(imgDir);
+            String savedName = UUID.randomUUID().toString().substring(0, 8) + "_" + chosen.getName();
+            Path dest = imgDir.resolve(savedName);
+            Files.copy(chosen.toPath(), dest, StandardCopyOption.REPLACE_EXISTING);
+
+            selectedImagePath = dest.toString();
+            imagePathLabel.setText(chosen.getName());
+            showPreview(selectedImagePath);
+        } catch (Exception ex) {
+            setFeedback("Lỗi tải ảnh: " + ex.getMessage(), false);
+        }
+    }
+
+    private void showPreview(String path) {
+        if (path == null || path.isBlank()) {
+            previewImageView.setImage(null);
+            return;
+        }
+        try {
+            String uri = path.startsWith("http") ? path : new File(path).toURI().toString();
+            previewImageView.setImage(new Image(uri, true));
+        } catch (Exception ignored) {
+            previewImageView.setImage(null);
+        }
+    }
+
+    @FXML
     private void handleCreateAuction() {
         try {
             String type = typeComboBox.getValue();
@@ -86,6 +138,8 @@ public class SellerController {
                     : extraField.getText().trim();
 
             Item item = ItemFactory.createItem(type, name, desc, price, extra);
+            item.setImagePath(selectedImagePath);
+
             User currentUser = ClientApp.getCurrentUser();
             Seller seller = (currentUser instanceof Seller s)
                     ? s : new Seller(currentUser.getUsername(), "123", currentUser.getEmail());
@@ -129,6 +183,9 @@ public class SellerController {
             selected.getItem().setName(newName);
             selected.getItem().setDescription(newDesc);
             selected.getItem().setStartPrice(newPrice);
+            if (selectedImagePath != null) {
+                selected.getItem().setImagePath(selectedImagePath);
+            }
 
             AuctionDAO.getInstance().saveAuctions();
             setFeedback("Đã cập nhật thông tin sản phẩm!", true);
@@ -160,6 +217,9 @@ public class SellerController {
         descField.clear();
         priceField.clear();
         extraField.clear();
+        selectedImagePath = null;
+        imagePathLabel.setText("Chưa chọn ảnh");
+        previewImageView.setImage(null);
     }
 
     private void setFeedback(String msg, boolean success) {
