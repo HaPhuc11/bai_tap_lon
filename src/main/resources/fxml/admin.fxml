@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefWidth="900" prefHeight="540"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.uet.auction.client.controller.AdminController"
+            style="-fx-padding: 20; -fx-background-color: #f8fafc;">
+    <top>
+        <VBox spacing="10" style="-fx-padding: 0 0 12 0;">
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (ADMIN DASHBOARD)"
+                       style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Xem Sàn Đấu Giá" onAction="#handleOpenMarket"/>
+                <Button text="Đăng xuất" onAction="#handleLogout"/>
+            </HBox>
+            <Label fx:id="statsLabel"
+                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2563eb;"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Quản lý Phiên Đấu Giá">
+                <VBox spacing="10" style="-fx-padding: 12;">
+                    <TableView fx:id="auctionTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colAuctionItem" text="Sản phẩm" prefWidth="190"/>
+                            <TableColumn fx:id="colSeller" text="Người bán" prefWidth="110"/>
+                            <TableColumn fx:id="colHighestBid" text="Giá cao nhất ($)" prefWidth="120"/>
+                            <TableColumn fx:id="colLeader" text="Người dẫn đầu" prefWidth="120"/>
+                            <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="110"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button text="Đóng phiên (FINISHED)" onAction="#handleCloseAuction"
+                                style="-fx-background-color: #d97706; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                        <Button text="Xác nhận Thanh toán (PAID)" onAction="#handleMarkPaid"
+                                style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                        <Button text="Hủy phiên (CANCELED)" onAction="#handleCancelAuction"
+                                style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="adminMessageLabel" style="-fx-font-weight: bold;"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+            <Tab text="Quản lý Người Dùng">
+                <VBox spacing="10" style="-fx-padding: 12;">
+                    <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colUsername" text="Tên đăng nhập" prefWidth="180"/>
+                            <TableColumn fx:id="colEmail" text="Email" prefWidth="240"/>
+                            <TableColumn fx:id="colRole" text="Vai trò" prefWidth="120"/>
+                            <TableColumn fx:id="colUserId" text="ID" prefWidth="260"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>
