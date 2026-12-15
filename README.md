@@ -16,7 +16,7 @@
 | Trần Minh Thái | `pykkachu` | `Entity`, `Item` hierarchy, Maven `pom.xml`, SQLite DAO, BCrypt, `BloomFilter`, `SocketMessage`, `AuctionSocketClient` |
 | Xuân Quang | `xuanquang-hub` | `User`/`Bidder`/`Seller`/`Admin`, `InvalidBidException`, `AutoBidEngine`, Login/Seller/Admin UI, `AuctionObserver`/`AuctionSubject` |
 | Hà Phúc | `HaPhuc11` | `Auction` (`ReentrantReadWriteLock`, Anti-sniping, 5 trạng thái), `ClientApp`, `Launcher`, Market UI, `AuctionServer`, `ClientHandler`, `AuctionScheduler` |
-| Bá Hoàng Đạo | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Chat), Unit Tests (JUnit 5 + Mockito), CI/CD, `Dockerfile`, `README.md` |
+| Nguyễn Bá Tân | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Chat), Unit Tests (JUnit 5 + Mockito), CI/CD, `Dockerfile`, `README.md` |
 
 ## Hướng dẫn chạy
 1. **Chạy toàn bộ Unit Test:**
