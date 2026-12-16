@@ -6,6 +6,7 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 public class ClientApp extends Application {
@@ -16,6 +17,10 @@ public class ClientApp extends Application {
   @Override
   public void start(Stage stage) {
     primaryStage = stage;
+    var iconStream = ClientApp.class.getResourceAsStream("/images/app-icon.png");
+    if (iconStream != null) {
+      primaryStage.getIcons().add(new Image(iconStream));
+    }
     switchScene("/fxml/login.fxml", "Đăng nhập - Hệ thống Đấu giá UET");
     primaryStage.show();
   }

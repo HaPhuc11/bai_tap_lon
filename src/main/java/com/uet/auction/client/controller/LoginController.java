@@ -8,7 +8,6 @@ import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.dao.UserDAO;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import com.uet.auction.client.network.AuctionSocketClient;
 
 public class LoginController {
     @FXML
@@ -24,7 +23,9 @@ public class LoginController {
 
     @FXML
     public void initialize() {
-        AuctionDAO.getInstance(); // Khởi tạo dữ liệu mẫu
+        if (!AuctionSocketClient.getInstance().connect()) {
+            AuctionDAO.getInstance(); // Chỉ khởi tạo DB cục bộ khi chạy offline
+        }
         roleComboBox.getItems().addAll("BIDDER", "SELLER");
         roleComboBox.setValue("BIDDER");
     }

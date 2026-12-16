@@ -74,7 +74,15 @@ public class SellerController {
         String username = current != null ? current.getUsername() : "";
         boolean isAdmin = current != null && "ADMIN".equalsIgnoreCase(current.getRole());
 
-        List<Auction> list = AuctionManager.getInstance().getAllAuctions().stream()
+        AuctionSocketClient client = AuctionSocketClient.getInstance();
+        java.util.Collection<Auction> all = client.connect()
+                ? client.fetchAuctions()
+                : AuctionManager.getInstance().getAllAuctions();
+        if (all == null) {
+            all = AuctionManager.getInstance().getAllAuctions();
+        }
+
+        List<Auction> list = all.stream()
                 .filter(a -> isAdmin || a.getSeller().getUsername().equals(username))
                 .toList();
 

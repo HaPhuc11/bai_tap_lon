@@ -1,6 +1,7 @@
 package com.uet.auction.client.controller;
 
 import com.uet.auction.client.ClientApp;
+import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.common.model.Auction;
 import com.uet.auction.common.model.User;
 import com.uet.auction.server.dao.AuctionDAO;
@@ -48,7 +49,13 @@ public class AdminController {
     }
 
     private void refreshAll() {
-        Collection<Auction> auctions = AuctionManager.getInstance().getAllAuctions();
+        AuctionSocketClient client = AuctionSocketClient.getInstance();
+        Collection<Auction> auctions = client.connect()
+                ? client.fetchAuctions()
+                : AuctionManager.getInstance().getAllAuctions();
+        if (auctions == null) {
+            auctions = AuctionManager.getInstance().getAllAuctions();
+        }
         auctionTable.setItems(FXCollections.observableArrayList(auctions));
         auctionTable.refresh();
 
