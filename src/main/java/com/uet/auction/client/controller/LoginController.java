@@ -1,5 +1,5 @@
 package com.uet.auction.client.controller;
-
+import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.client.ClientApp;
 import com.uet.auction.common.model.Bidder;
 import com.uet.auction.common.model.Seller;
@@ -8,13 +8,19 @@ import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.dao.UserDAO;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import com.uet.auction.client.network.AuctionSocketClient;
 
 public class LoginController {
-    @FXML private TextField usernameField;
-    @FXML private PasswordField passwordField;
-    @FXML private TextField emailField;
-    @FXML private ComboBox<String> roleComboBox;
-    @FXML private Label messageLabel;
+    @FXML
+    private TextField usernameField;
+    @FXML
+    private PasswordField passwordField;
+    @FXML
+    private TextField emailField;
+    @FXML
+    private ComboBox<String> roleComboBox;
+    @FXML
+    private Label messageLabel;
 
     @FXML
     public void initialize() {
@@ -28,7 +34,10 @@ public class LoginController {
         String username = usernameField.getText().trim();
         String password = passwordField.getText().trim();
 
-        User user = UserDAO.getInstance().authenticate(username, password);
+        AuctionSocketClient client = AuctionSocketClient.getInstance();
+        User user = client.connect()
+                ? client.login(username, password)
+                : UserDAO.getInstance().authenticate(username, password);
         if (user == null) {
             messageLabel.setText("Sai tên đăng nhập hoặc mật khẩu!");
             return;
@@ -43,7 +52,6 @@ public class LoginController {
 
     @FXML
     private void handleRegister() {
-
         try {
             String username = usernameField.getText().trim();
             String password = passwordField.getText().trim();
@@ -55,7 +63,12 @@ public class LoginController {
                     ? new Seller(username, password, email)
                     : new Bidder(username, password, email);
 
-            if (UserDAO.getInstance().registerUser(newUser, password)) {
+            AuctionSocketClient client = AuctionSocketClient.getInstance();
+            boolean ok = client.connect()
+                    ? client.register(username, password, email, role)
+                    : UserDAO.getInstance().registerUser(newUser, password);
+
+            if (ok) {
                 messageLabel.setStyle("-fx-text-fill: #16a34a;");
                 messageLabel.setText("Đăng ký thành công! Hãy bấm Đăng nhập.");
             } else {
