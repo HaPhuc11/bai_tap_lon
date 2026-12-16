@@ -224,13 +224,13 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
   }
 
-<<<<<<< Updated upstream
   private Bidder resolveBidder(String username) {
     User user = UserDAO.getInstance().findByUsername(username);
     return (user instanceof Bidder b)
         ? b
         : new Bidder(username, "123", username + "@uet.edu.vn");
-=======
+  }
+
   private void handleUpdateAuction(SocketMessage req) {
     try {
       JsonNode data = MAPPER.readTree(req.getPayload());
@@ -317,7 +317,6 @@ public class ClientHandler implements Runnable, AuctionObserver {
     } else if (imagePath != null && !imagePath.isBlank()) {
       item.setImagePath(ImageStorageUtil.normalizePath(imagePath));
     }
->>>>>>> Stashed changes
   }
 
   private void handleBidRequest(SocketMessage req) {
