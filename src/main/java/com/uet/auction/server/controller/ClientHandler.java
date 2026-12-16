@@ -230,4 +230,32 @@ public class ClientHandler implements Runnable, AuctionObserver {
       }
       AuctionSubject.getInstance().notifyBidUpdated(
           auction,
-          auction.getCurrentLeader().getUsername() + " đang dẫn
+          auction.getCurrentLeader().getUsername() + " đang dẫn đầu với mức giá: $" + auction.getCurrentHighestBid()
+      );
+    } catch (InvalidBidException e) {
+      sendError(auction.getId(), e.getMessage());
+    }
+  }
+
+  private void handleChatMessage(SocketMessage req) {
+    Auction auction = AuctionManager.getInstance().getAuction(req.getAuctionId());
+    if (auction == null) return;
+    logger.info("[Chat][{}] {}: {}", req.getAuctionId(), req.getUsername(), req.getMessage());
+    AuctionSubject.getInstance().notifyChatMessage(req.getAuctionId(), req.getUsername(), req.getMessage());
+  }
+
+  private void sendError(String auctionId, String errorMsg) {
+    sendMessage(new SocketMessage(SocketMessage.TYPE_ERROR, auctionId, "", 0, "", errorMsg));
+  }
+
+  private synchronized void sendMessage(SocketMessage msg) {
+    if (out != null) {
+      out.println(msg.toJson());
+    }
+  }
+
+  @Override
+  public void onAuctionUpdated(SocketMessage updateMessage) {
+    sendMessage(updateMessage);
+  }
+}
