@@ -1,5 +1,5 @@
 package com.uet.auction.client.controller;
-
+import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.client.ClientApp;
 import com.uet.auction.common.model.Auction;
 import com.uet.auction.common.model.User;
@@ -50,9 +50,16 @@ public class MarketController {
   @FXML
   public void refreshTable() {
     String keyword = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
-    List<Auction> filtered = AuctionManager.getInstance().getAllAuctions().stream()
-        .filter(a -> a.getItem().getName().toLowerCase().contains(keyword))
-        .toList();
+    AuctionSocketClient client = AuctionSocketClient.getInstance();
+    java.util.Collection<Auction> source = client.connect()
+            ? client.fetchAuctions()
+            : AuctionManager.getInstance().getAllAuctions();
+    if (source == null) {
+      source = AuctionManager.getInstance().getAllAuctions();
+    }
+    List<Auction> filtered = source.stream()
+            .filter(a -> a.getItem().getName().toLowerCase().contains(keyword))
+            .toList();
     auctionList.setAll(filtered);
     auctionTable.refresh();
   }
