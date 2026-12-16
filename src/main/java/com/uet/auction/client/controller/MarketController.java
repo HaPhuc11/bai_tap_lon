@@ -17,6 +17,7 @@ import java.util.List;
 public class MarketController {
   @FXML private Label welcomeLabel;
   @FXML private TextField searchField;
+  @FXML private Button adminPanelBtn;
   @FXML private Button addProductBtn;
   @FXML private TableView<Auction> auctionTable;
   @FXML private TableColumn<Auction, String> colName;
@@ -33,7 +34,15 @@ public class MarketController {
     User user = ClientApp.getCurrentUser();
     if (user != null) {
       welcomeLabel.setText("Xin chào: " + user.getUsername() + " [" + user.getRole() + "]");
-      addProductBtn.setDisable(!"SELLER".equalsIgnoreCase(user.getRole()) && !"ADMIN".equalsIgnoreCase(user.getRole()));
+      boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
+      addProductBtn.setDisable(!"SELLER".equalsIgnoreCase(user.getRole()) && !isAdmin);
+      if (adminPanelBtn != null) {
+        adminPanelBtn.setVisible(isAdmin);
+        adminPanelBtn.setManaged(isAdmin);
+      }
+    } else if (adminPanelBtn != null) {
+      adminPanelBtn.setVisible(false);
+      adminPanelBtn.setManaged(false);
     }
 
     colName.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getItem().getName()));
@@ -79,6 +88,13 @@ public class MarketController {
     }
     ClientApp.setSelectedAuction(selected);
     ClientApp.switchScene("/fxml/bidding_room.fxml", "Phòng Đấu Giá: " + selected.getItem().getName());
+  }
+
+  @FXML
+  private void handleOpenAdminView() {
+    User user = ClientApp.getCurrentUser();
+    String name = user != null ? user.getUsername() : "admin";
+    ClientApp.switchScene("/fxml/admin.fxml", "Quản Trị Hệ Thống UET - " + name);
   }
 
   @FXML

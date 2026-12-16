@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 
 public class AuctionSocketClient {
     private static final Logger logger = LoggerFactory.getLogger(AuctionSocketClient.class);
-    private static final String HOST = System.getenv().getOrDefault("AUCTION_HOST", "reseau.proxy.rlwy.net");
-    private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("AUCTION_PORT", "33133"));
+    private static final String HOST = System.getenv().getOrDefault("AUCTION_HOST", "mainline.proxy.rlwy.net");
+    private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("AUCTION_PORT", "59912"));
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final AuctionSocketClient instance = new AuctionSocketClient();
 
@@ -176,6 +176,34 @@ public class AuctionSocketClient {
             }
         } catch (Exception e) {
             logger.error("Lỗi parse danh sách phiên từ Server: {}", e.getMessage());
+            return null;
+        }
+        return list;
+    }
+
+    public List<User> fetchUsers() {
+        SocketMessage req = new SocketMessage(SocketMessage.TYPE_LIST_USERS_REQUEST, "", "", 0, "", "");
+        SocketMessage resp = sendAndWait(req, SocketMessage.TYPE_LIST_USERS_RESPONSE);
+        if (resp == null || resp.getPayload() == null) return null;
+
+        List<User> list = new ArrayList<>();
+        try {
+            JsonNode arr = MAPPER.readTree(resp.getPayload());
+            if (arr.isArray()) {
+                for (JsonNode n : arr) {
+                    String username = n.get("username").asText();
+                    String email = n.get("email").asText();
+                    String role = n.get("role").asText("BIDDER").toUpperCase();
+                    User u = switch (role) {
+                        case "SELLER" -> new Seller(username, "123", email);
+                        case "ADMIN" -> new Admin(username, "123", email);
+                        default -> new Bidder(username, "123", email);
+                    };
+                    list.add(u);
+                }
+            }
+        } catch (Exception e) {
+            logger.error("Lỗi parse danh sách người dùng từ Server: {}", e.getMessage());
             return null;
         }
         return list;

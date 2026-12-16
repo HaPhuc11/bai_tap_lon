@@ -11,6 +11,8 @@ RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Ho_Chi_Minh
 COPY --from=build /app/target/auction-system-1.0-SNAPSHOT.jar app.jar
 EXPOSE 8888
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Ho_Chi_Minh", "-jar", "app.jar"]

@@ -27,10 +27,13 @@
             <TextField fx:id="descField" promptText="Mô tả chi tiết tình trạng..."/>
             <Label text="Giá khởi điểm ($):"/>
             <TextField fx:id="priceField" promptText="VD: 1200.0"/>
-            <Label text="Thông số phụ (BH tháng / Tác giả):"/>
-            <TextField fx:id="extraField" promptText="VD: 24 hoặc Bùi Xuân Phái"/>
-            <Label text="Thời lượng phiên (phút):"/>
-            <TextField fx:id="durationField" text="15"/>
+            <Label fx:id="extraLabel" text="Bảo hành (tháng):"/>
+            <TextField fx:id="extraField" promptText="VD: 12, 24, 36"/>
+            <Label text="Thời lượng phiên đấu giá:"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="durationField" text="15" HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="durationUnitComboBox" prefWidth="95"/>
+            </HBox>
             <Label text="Hình ảnh sản phẩm:"/>
             <HBox spacing="8" alignment="CENTER_LEFT">
                 <Button text="Chọn ảnh..." onAction="#handleChooseImage"/>

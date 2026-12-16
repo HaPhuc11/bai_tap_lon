@@ -59,7 +59,14 @@ public class AdminController {
         auctionTable.setItems(FXCollections.observableArrayList(auctions));
         auctionTable.refresh();
 
-        userTable.setItems(FXCollections.observableArrayList(UserDAO.getInstance().getAllUsers()));
+        java.util.List<User> users = client.connect()
+                ? client.fetchUsers()
+                : UserDAO.getInstance().getAllUsers();
+        if (users == null) {
+            users = UserDAO.getInstance().getAllUsers();
+        }
+        userTable.setItems(FXCollections.observableArrayList(users));
+        userTable.refresh();
 
         long runningCount = auctions.stream().filter(Auction::isRunning).count();
         double paidRevenue = auctions.stream()
@@ -69,7 +76,7 @@ public class AdminController {
 
         statsLabel.setText(String.format(
                 "Tổng phiên: %d  |  Đang chạy: %d  |  Tổng người dùng: %d  |  Doanh thu đã thanh toán: $%.2f",
-                auctions.size(), runningCount, UserDAO.getInstance().getAllUsers().size(), paidRevenue
+                auctions.size(), runningCount, users.size(), paidRevenue
         ));
     }
 

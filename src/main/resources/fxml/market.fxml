@@ -13,6 +13,8 @@
             <Label fx:id="welcomeLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
             <TextField fx:id="searchField" promptText="Tìm tên sản phẩm..." prefWidth="200" onKeyReleased="#handleSearch"/>
+            <Button fx:id="adminPanelBtn" text="← Bảng điều khiển Admin" onAction="#handleOpenAdminView"
+                    style="-fx-background-color: #0f172a; -fx-text-fill: white; -fx-font-weight: bold;"/>
             <Button fx:id="addProductBtn" text="+ Đăng sản phẩm (Seller)" onAction="#handleOpenSellerView"
                     style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
             <Button text="Đăng xuất" onAction="#handleLogout"/>

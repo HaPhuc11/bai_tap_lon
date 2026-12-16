@@ -53,6 +53,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
           case SocketMessage.TYPE_LOGIN_REQUEST -> handleLogin(request);
           case SocketMessage.TYPE_REGISTER_REQUEST -> handleRegister(request);
           case SocketMessage.TYPE_LIST_AUCTIONS_REQUEST -> handleListAuctions();
+          case SocketMessage.TYPE_LIST_USERS_REQUEST -> handleListUsers();
           case SocketMessage.TYPE_CREATE_AUCTION_REQUEST -> handleCreateAuction(request);
           case SocketMessage.TYPE_BID_REQUEST -> handleBidRequest(request);
           case SocketMessage.TYPE_CHAT_MESSAGE -> handleChatMessage(request);
@@ -154,6 +155,25 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
   }
 
+  private void handleListUsers() {
+    try {
+      ArrayNode arr = MAPPER.createArrayNode();
+      for (User u : UserDAO.getInstance().getAllUsers()) {
+        ObjectNode node = MAPPER.createObjectNode();
+        node.put("id", u.getId());
+        node.put("username", u.getUsername());
+        node.put("email", u.getEmail());
+        node.put("role", u.getRole().toUpperCase());
+        arr.add(node);
+      }
+      SocketMessage resp = new SocketMessage(SocketMessage.TYPE_LIST_USERS_RESPONSE, "", "", 0, "", "OK");
+      resp.setPayload(MAPPER.writeValueAsString(arr));
+      sendMessage(resp);
+    } catch (Exception e) {
+      logger.error("Lỗi gửi danh sách người dùng: {}", e.getMessage(), e);
+    }
+  }
+
   private void handleCreateAuction(SocketMessage req) {
     try {
       JsonNode data = MAPPER.readTree(req.getPayload());
@@ -166,11 +186,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
       String sellerUsername = data.path("sellerUsername").asText("seller_uet");
       String imagePath = data.has("imagePath") ? data.get("imagePath").asText("") : "";
 
-      Object extra = "ELECTRONICS".equalsIgnoreCase(type)
-          ? Integer.parseInt(extraStr.isEmpty() ? "12" : extraStr)
-          : extraStr;
-
-      Item item = ItemFactory.createItem(type, name, desc, price, extra);
+      Item item = ItemFactory.createItem(type, name, desc, price, extraStr);
 
       if (!imagePath.isBlank()) {
         item.setImagePath(imagePath);

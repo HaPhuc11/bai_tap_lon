@@ -18,6 +18,8 @@ public class SocketMessage {
     public static final String TYPE_LIST_AUCTIONS_RESPONSE = "LIST_AUCTIONS_RESPONSE";
     public static final String TYPE_CREATE_AUCTION_REQUEST = "CREATE_AUCTION_REQUEST";
     public static final String TYPE_CREATE_AUCTION_RESPONSE = "CREATE_AUCTION_RESPONSE";
+    public static final String TYPE_LIST_USERS_REQUEST = "LIST_USERS_REQUEST";
+    public static final String TYPE_LIST_USERS_RESPONSE = "LIST_USERS_RESPONSE";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

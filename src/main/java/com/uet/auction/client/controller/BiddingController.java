@@ -125,20 +125,30 @@ public class BiddingController {
     }
 
     private void startCountdownTimer() {
-        timer = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
-            long secondsLeft = ChronoUnit.SECONDS.between(LocalDateTime.now(), auction.getEndTime());
-            if (secondsLeft <= 0) {
-                auction.closeAuction();
-                countdownLabel.setText("ĐÃ KẾT THÚC PHIÊN");
-                timer.stop();
-            } else {
-                long mins = secondsLeft / 60;
-                long secs = secondsLeft % 60;
-                countdownLabel.setText(String.format("Thời gian còn lại: %02d:%02d", mins, secs));
-            }
-        }));
+        updateCountdownText();
+        timer = new Timeline(new KeyFrame(Duration.seconds(1), e -> updateCountdownText()));
         timer.setCycleCount(Timeline.INDEFINITE);
         timer.play();
+    }
+
+    private void updateCountdownText() {
+        long secondsLeft = ChronoUnit.SECONDS.between(LocalDateTime.now(), auction.getEndTime());
+        if (secondsLeft <= 0) {
+            auction.closeAuction();
+            countdownLabel.setText("ĐÃ KẾT THÚC PHIÊN");
+            if (timer != null) timer.stop();
+        } else {
+            long days = secondsLeft / 86400;
+            long hours = (secondsLeft % 86400) / 3600;
+            long mins = (secondsLeft % 3600) / 60;
+            long secs = secondsLeft % 60;
+
+            StringBuilder sb = new StringBuilder("Còn lại: ");
+            if (days > 0) sb.append(days).append(" ngày ");
+            if (days > 0 || hours > 0) sb.append(hours).append(" giờ ");
+            sb.append(String.format("%02d phút %02d giây", mins, secs));
+            countdownLabel.setText(sb.toString());
+        }
     }
 
     private void updateUI() {

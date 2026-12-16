@@ -27,8 +27,10 @@ public class SellerController {
     @FXML private TextField nameField;
     @FXML private TextField descField;
     @FXML private TextField priceField;
+    @FXML private Label extraLabel;
     @FXML private TextField extraField;
     @FXML private TextField durationField;
+    @FXML private ComboBox<String> durationUnitComboBox;
     @FXML private Label statusLabel;
     @FXML private Label imagePathLabel;
     @FXML private ImageView previewImageView;
@@ -45,6 +47,13 @@ public class SellerController {
     public void initialize() {
         typeComboBox.getItems().addAll("ELECTRONICS", "ART", "VEHICLE");
         typeComboBox.setValue("ELECTRONICS");
+        typeComboBox.valueProperty().addListener((obs, oldVal, newType) -> updateExtraFieldHint(newType));
+        updateExtraFieldHint("ELECTRONICS");
+
+        if (durationUnitComboBox != null) {
+            durationUnitComboBox.getItems().addAll("Phút", "Giờ", "Ngày");
+            durationUnitComboBox.setValue("Phút");
+        }
 
         colName.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getItem().getName()));
         colType.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getItem().getType()));
@@ -135,7 +144,18 @@ public class SellerController {
             String name = nameField.getText().trim();
             String desc = descField.getText().trim();
             double price = Double.parseDouble(priceField.getText().trim());
-            int durationMinutes = Integer.parseInt(durationField.getText().trim());
+            int rawDuration = Integer.parseInt(durationField.getText().trim());
+            if (rawDuration <= 0) {
+                throw new IllegalArgumentException("Thời lượng phiên phải lớn hơn 0");
+            }
+            String unit = durationUnitComboBox != null && durationUnitComboBox.getValue() != null
+                    ? durationUnitComboBox.getValue() : "Phút";
+            int multiplier = switch (unit) {
+                case "Ngày" -> 1440;
+                case "Giờ" -> 60;
+                default -> 1;
+            };
+            int durationMinutes = rawDuration * multiplier;
 
             if (name.isEmpty()) {
                 throw new IllegalArgumentException("Tên sản phẩm không được để trống");
@@ -155,11 +175,7 @@ public class SellerController {
                 }
             }
 
-            Object extra = "ELECTRONICS".equals(type)
-                    ? Integer.parseInt(extraField.getText().trim().isEmpty() ? "12" : extraField.getText().trim())
-                    : extraField.getText().trim();
-
-            Item item = ItemFactory.createItem(type, name, desc, price, extra);
+            Item item = ItemFactory.createItem(type, name, desc, price, extraField.getText().trim());
             item.setImagePath(selectedImagePath);
 
             User currentUser = ClientApp.getCurrentUser();
@@ -231,6 +247,24 @@ public class SellerController {
             refreshMyAuctions();
         } else {
             setFeedback("Không thể hủy phiên ở trạng thái: " + selected.getStatus(), false);
+        }
+    }
+
+    private void updateExtraFieldHint(String type) {
+        if (extraLabel == null || extraField == null || type == null) return;
+        switch (type.toUpperCase()) {
+            case "ART" -> {
+                extraLabel.setText("Tên tác giả:");
+                extraField.setPromptText("VD: Bùi Xuân Phái");
+            }
+            case "VEHICLE" -> {
+                extraLabel.setText("Loại xe (Ô tô, Xe máy, CAR...):");
+                extraField.setPromptText("VD: Ô tô, Xe máy, Xe đạp điện, CAR...");
+            }
+            default -> {
+                extraLabel.setText("Bảo hành (tháng):");
+                extraField.setPromptText("VD: 12, 24, 36");
+            }
         }
     }
 
