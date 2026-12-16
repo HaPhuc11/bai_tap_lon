@@ -17,7 +17,7 @@ Hệ thống được xây dựng theo kiến trúc **Client–Server** kết h�
 | Trần Minh Thái | `pykkachu` | `Entity`, `Item` hierarchy, Maven `pom.xml`, SQLite DAO (`DatabaseConnection`, `UserDAO`, `AuctionDAO`), `PasswordHasher` (BCrypt), `BloomFilter`, `SocketMessage` DTO, `AuctionSocketClient`, `README.md` |
 | Xuân Quang | `xuanquang-hub` | `User`/`Bidder`/`Seller`/`Admin`, `InvalidBidException`, `AutoBidEngine`, `AutoBidConfig`, Login/Seller/Admin UI, `AuctionObserver`/`AuctionSubject` |
 | Hà Phúc | `HaPhuc11` | `Auction` (`ReentrantReadWriteLock`, Anti-sniping, vòng đời 5 trạng thái), `ClientApp`, `Launcher`, Market UI, `AuctionServer`, `ClientHandler`, `AuctionScheduler` |
-| Nguyễn Bá Tân | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Live Chat + Hình ảnh), CSS, Unit Tests (JUnit 5 + Mockito), GitHub Actions CI/CD, `Dockerfile` |
+| Nguyễn Bá Tân | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Live Chat + Hình ảnh), CSS, Unit Tests (JUnit 5 + Mockito), GitHub Actions CI/CD, `Dockerfile`, `Quay DEMO` |
 
 ---
 
