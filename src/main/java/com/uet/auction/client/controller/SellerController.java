@@ -1,5 +1,5 @@
 package com.uet.auction.client.controller;
-
+import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.client.ClientApp;
 import com.uet.auction.common.model.*;
 import com.uet.auction.server.dao.AuctionDAO;
@@ -131,6 +131,20 @@ public class SellerController {
 
             if (name.isEmpty()) {
                 throw new IllegalArgumentException("Tên sản phẩm không được để trống");
+            }
+
+            AuctionSocketClient client = AuctionSocketClient.getInstance();
+            if (client.connect()) {
+                boolean created = client.createAuction(
+                        type, name, desc, price, extraField.getText().trim(),
+                        durationMinutes, ClientApp.getCurrentUser().getUsername(), selectedImagePath
+                );
+                if (created) {
+                    setFeedback("Đã tạo phiên đấu giá lên Server!", true);
+                    clearForm();
+                    refreshMyAuctions();
+                    return;
+                }
             }
 
             Object extra = "ELECTRONICS".equals(type)
