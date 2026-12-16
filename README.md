@@ -171,4 +171,4 @@ Server đã chạy sẵn 24/7 trên cloud (`reseau.proxy.rlwy.net:33133`), **ch�
 
 ## 7. Video demo
 
-- **Link Video Demo hệ thống:** `link`
+- **Link Video Demo hệ thống:** `https://youtu.be/2IlZrxBR4no`
