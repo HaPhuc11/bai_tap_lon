@@ -5,6 +5,7 @@ public abstract class Item extends Entity {
     private String description;
     private double startPrice;
     private String imagePath;
+    private String imageData;
 
     public Item(String name, String description, double startPrice) {
         super();
@@ -48,6 +49,14 @@ public abstract class Item extends Entity {
     }
     public void setImagePath(String imagePath) {
         this.imagePath = imagePath;
+    }
+
+    public String getImageData() {
+        return imageData;
+    }
+
+    public void setImageData(String imageData) {
+        this.imageData = imageData;
     }
 
     public abstract String getType();

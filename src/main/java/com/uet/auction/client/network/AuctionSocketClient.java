@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.uet.auction.common.dto.SocketMessage;
 import com.uet.auction.common.model.*;
+import com.uet.auction.common.util.ImageStorageUtil;
 import javafx.application.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,9 +45,13 @@ public class AuctionSocketClient {
     }
 
     public synchronized boolean connect() {
+        return connect(HOST, PORT);
+    }
+
+    public synchronized boolean connect(String host, int port) {
         if (connected) return true;
         try {
-            socket = new Socket(HOST, PORT);
+            socket = new Socket(host, port);
             out = new PrintWriter(socket.getOutputStream(), true);
             in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             connected = true;
@@ -54,13 +59,17 @@ public class AuctionSocketClient {
             Thread listenerThread = new Thread(this::listenLoop, "Socket-Client-Listener");
             listenerThread.setDaemon(true);
             listenerThread.start();
-            logger.info("Đã kết nối tới AuctionServer {}:{}", HOST, PORT);
+            logger.info("Đã kết nối tới AuctionServer {}:{}", host, port);
             return true;
         } catch (IOException e) {
             connected = false;
             logger.debug("Không thể kết nối tới Server (chế độ Local): {}", e.getMessage());
             return false;
         }
+    }
+
+    private String pendingKey(String type, String auctionId) {
+        return (auctionId != null && !auctionId.isEmpty()) ? type + ":" + auctionId : type;
     }
 
     private void listenLoop() {
@@ -70,7 +79,10 @@ public class AuctionSocketClient {
                 SocketMessage msg = SocketMessage.fromJson(line);
                 if (msg == null) continue;
 
-                CompletableFuture<SocketMessage> waiter = pendingResponses.remove(msg.getType());
+                CompletableFuture<SocketMessage> waiter = pendingResponses.remove(pendingKey(msg.getType(), msg.getAuctionId()));
+                if (waiter == null) {
+                    waiter = pendingResponses.remove(msg.getType());
+                }
                 if (waiter != null) {
                     waiter.complete(msg);
                     continue;
@@ -88,14 +100,19 @@ public class AuctionSocketClient {
     }
 
     private SocketMessage sendAndWait(SocketMessage req, String expectedResponseType) {
+        return sendAndWait(req, expectedResponseType, 5);
+    }
+
+    private SocketMessage sendAndWait(SocketMessage req, String expectedResponseType, long timeoutSeconds) {
         if (!connected && !connect()) return null;
+        String key = pendingKey(expectedResponseType, req.getAuctionId());
         CompletableFuture<SocketMessage> future = new CompletableFuture<>();
-        pendingResponses.put(expectedResponseType, future);
+        pendingResponses.put(key, future);
         out.println(req.toJson());
         try {
-            return future.get(5, TimeUnit.SECONDS);
+            return future.get(timeoutSeconds, TimeUnit.SECONDS);
         } catch (Exception e) {
-            pendingResponses.remove(expectedResponseType);
+            pendingResponses.remove(key);
             return null;
         }
     }
@@ -220,16 +237,68 @@ public class AuctionSocketClient {
             payload.put("extra", extra != null ? extra : "");
             payload.put("durationMinutes", durationMinutes);
             payload.put("sellerUsername", sellerUsername);
-            payload.put("imagePath", imagePath != null ? imagePath : "");
+            String normalizedPath = ImageStorageUtil.normalizePath(imagePath);
+            payload.put("imagePath", normalizedPath != null ? normalizedPath : "");
+            String imageData = ImageStorageUtil.encodeFileToBase64(imagePath);
+            if (imageData != null) {
+                payload.put("imageData", imageData);
+            }
 
             SocketMessage req = new SocketMessage(SocketMessage.TYPE_CREATE_AUCTION_REQUEST, "", sellerUsername, price, "", "");
             req.setPayload(MAPPER.writeValueAsString(payload));
 
-            SocketMessage resp = sendAndWait(req, SocketMessage.TYPE_CREATE_AUCTION_RESPONSE);
+            SocketMessage resp = sendAndWait(req, SocketMessage.TYPE_CREATE_AUCTION_RESPONSE, 10);
             return resp != null && "OK".equals(resp.getMessage());
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public boolean updateAuction(String auctionId, String username, String name, String desc, double price, String imagePath) {
+        try {
+            ObjectNode payload = MAPPER.createObjectNode();
+            payload.put("auctionId", auctionId);
+            payload.put("name", name);
+            payload.put("desc", desc);
+            payload.put("price", price);
+            String normalizedPath = ImageStorageUtil.normalizePath(imagePath);
+            payload.put("imagePath", normalizedPath != null ? normalizedPath : "");
+            String imageData = ImageStorageUtil.encodeFileToBase64(imagePath);
+            if (imageData != null) {
+                payload.put("imageData", imageData);
+            }
+
+            SocketMessage req = new SocketMessage(SocketMessage.TYPE_UPDATE_AUCTION_REQUEST, auctionId, username, price, "", "");
+            req.setPayload(MAPPER.writeValueAsString(payload));
+
+            SocketMessage resp = sendAndWait(req, SocketMessage.TYPE_UPDATE_AUCTION_RESPONSE, 10);
+            return resp != null && "OK".equals(resp.getMessage());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public String fetchImage(String auctionId, String imagePath) {
+        try {
+            ObjectNode payload = MAPPER.createObjectNode();
+            String normalizedPath = ImageStorageUtil.normalizePath(imagePath);
+            payload.put("imagePath", normalizedPath != null ? normalizedPath : "");
+
+            SocketMessage req = new SocketMessage(SocketMessage.TYPE_GET_IMAGE_REQUEST, auctionId != null ? auctionId : "", "", 0, "", "");
+            req.setPayload(MAPPER.writeValueAsString(payload));
+
+            SocketMessage resp = sendAndWait(req, SocketMessage.TYPE_GET_IMAGE_RESPONSE, 10);
+            if (resp != null && "OK".equals(resp.getMessage()) && resp.getPayload() != null) {
+                JsonNode data = MAPPER.readTree(resp.getPayload());
+                String serverPath = data.path("imagePath").asText("");
+                String imageData = data.path("imageData").asText("");
+                String targetName = ImageStorageUtil.extractSafeFileName(!serverPath.isBlank() ? serverPath : imagePath);
+                return ImageStorageUtil.saveBase64Image(imageData, targetName);
+            }
+        } catch (Exception e) {
+            logger.debug("Không thể tải ảnh từ Server cho phiên {}: {}", auctionId, e.getMessage());
+        }
+        return null;
     }
 
     public void sendBidRequest(String auctionId, String username, double amount) {

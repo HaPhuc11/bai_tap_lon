@@ -2,8 +2,10 @@ package com.uet.auction.client.controller;
 import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.client.ClientApp;
 import com.uet.auction.common.model.*;
+import com.uet.auction.common.util.ImageStorageUtil;
 import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.service.AuctionManager;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -15,12 +17,8 @@ import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 public class SellerController {
     @FXML private ComboBox<String> typeComboBox;
@@ -70,8 +68,9 @@ public class SellerController {
                 descField.setText(item.getDescription());
                 priceField.setText(String.valueOf(item.getStartPrice()));
                 selectedImagePath = item.getImagePath();
-                imagePathLabel.setText(selectedImagePath != null ? new File(selectedImagePath).getName() : "Chưa chọn ảnh");
-                showPreview(selectedImagePath);
+                imagePathLabel.setText(selectedImagePath != null && !selectedImagePath.isBlank()
+                        ? new File(selectedImagePath).getName() : "Chưa chọn ảnh");
+                showPreview(selected.getId(), selectedImagePath);
             }
         });
 
@@ -110,30 +109,39 @@ public class SellerController {
         if (chosen == null) return;
 
         try {
-            Path imgDir = Path.of("data", "images");
-            Files.createDirectories(imgDir);
-            String savedName = UUID.randomUUID().toString().substring(0, 8) + "_" + chosen.getName();
-            Path dest = imgDir.resolve(savedName);
-            Files.copy(chosen.toPath(), dest, StandardCopyOption.REPLACE_EXISTING);
-
-            selectedImagePath = dest.toString();
+            selectedImagePath = ImageStorageUtil.copyToLocalImageDir(chosen.toPath());
             imagePathLabel.setText(chosen.getName());
-            showPreview(selectedImagePath);
+            showPreview(null, selectedImagePath);
         } catch (Exception ex) {
             setFeedback("Lỗi tải ảnh: " + ex.getMessage(), false);
         }
     }
 
-    private void showPreview(String path) {
+    private void showPreview(String auctionId, String path) {
         if (path == null || path.isBlank()) {
             previewImageView.setImage(null);
             return;
         }
-        try {
-            String uri = path.startsWith("http") ? path : new File(path).toURI().toString();
+        String uri = ImageStorageUtil.resolveImageUri(path);
+        if (uri != null) {
             previewImageView.setImage(new Image(uri, true));
-        } catch (Exception ignored) {
-            previewImageView.setImage(null);
+            return;
+        }
+        previewImageView.setImage(null);
+        if (auctionId != null && !auctionId.isBlank()) {
+            Thread fetcher = new Thread(() -> {
+                String cached = AuctionSocketClient.getInstance().fetchImage(auctionId, path);
+                String cachedUri = ImageStorageUtil.resolveImageUri(cached);
+                if (cachedUri != null) {
+                    Platform.runLater(() -> {
+                        if (path.equals(selectedImagePath)) {
+                            previewImageView.setImage(new Image(cachedUri, true));
+                        }
+                    });
+                }
+            }, "Seller-Image-Preview");
+            fetcher.setDaemon(true);
+            fetcher.start();
         }
     }
 
@@ -223,6 +231,17 @@ public class SellerController {
             selected.getItem().setStartPrice(newPrice);
             if (selectedImagePath != null) {
                 selected.getItem().setImagePath(selectedImagePath);
+            }
+
+            AuctionSocketClient client = AuctionSocketClient.getInstance();
+            if (client.connect()) {
+                String username = ClientApp.getCurrentUser() != null ? ClientApp.getCurrentUser().getUsername() : "";
+                boolean updated = client.updateAuction(selected.getId(), username, newName, newDesc, newPrice, selectedImagePath);
+                if (updated) {
+                    setFeedback("Đã cập nhật thông tin sản phẩm lên Server!", true);
+                    refreshMyAuctions();
+                    return;
+                }
             }
 
             AuctionDAO.getInstance().saveAuctions();

@@ -1,6 +1,7 @@
 package com.uet.auction.server.dao;
 
 import com.uet.auction.common.model.*;
+import com.uet.auction.common.util.ImageStorageUtil;
 import com.uet.auction.server.service.AuctionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,14 +52,18 @@ public class AuctionDAO implements IAuctionRepository {
     public synchronized void saveAuctions() {
         String sql = """
             INSERT INTO auctions(id, item_name, item_desc, item_type, start_price, current_highest_bid,
-                                 seller_username, leader_username, status, start_time, end_time, image_path)
-            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 seller_username, leader_username, status, start_time, end_time, image_path, image_data)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
+                item_name = excluded.item_name,
+                item_desc = excluded.item_desc,
+                start_price = excluded.start_price,
                 current_highest_bid = excluded.current_highest_bid,
                 leader_username = excluded.leader_username,
                 status = excluded.status,
                 end_time = excluded.end_time,
-                image_path = excluded.image_path
+                image_path = excluded.image_path,
+                image_data = COALESCE(excluded.image_data, auctions.image_data)
             """;
 
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
@@ -75,7 +80,8 @@ public class AuctionDAO implements IAuctionRepository {
                 ps.setString(9, String.valueOf(a.getStatus()));
                 ps.setString(10, a.getStartTime().toString());
                 ps.setString(11, a.getEndTime().toString());
-                ps.setString(12, a.getItem().getImagePath());
+                ps.setString(12, ImageStorageUtil.normalizePath(a.getItem().getImagePath()));
+                ps.setString(13, a.getItem().getImageData());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -102,7 +108,7 @@ public class AuctionDAO implements IAuctionRepository {
 
     @Override
     public final synchronized void loadAuctions() {
-        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, status, start_time, end_time, image_path FROM auctions";
+        String sql = "SELECT id, item_name, item_desc, item_type, start_price, current_highest_bid, seller_username, leader_username, status, start_time, end_time, image_path, image_data FROM auctions";
         try (Connection conn = DatabaseConnection.getInstance().getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -120,7 +126,16 @@ public class AuctionDAO implements IAuctionRepository {
 
                 Object defaultExtra = "ART".equalsIgnoreCase(type) ? "Khuyết danh" : 12;
                 Item item = ItemFactory.createItem(type, name, desc, startPrice, defaultExtra);
-                item.setImagePath(rs.getString("image_path"));
+                String imgPath = ImageStorageUtil.normalizePath(rs.getString("image_path"));
+                String imgData = rs.getString("image_data");
+                item.setImagePath(imgPath);
+                item.setImageData(imgData);
+                if (imgData != null && !imgData.isBlank() && ImageStorageUtil.resolveLocalFile(imgPath) == null) {
+                    String restored = ImageStorageUtil.saveBase64Image(imgData, ImageStorageUtil.extractSafeFileName(imgPath));
+                    if (restored != null) {
+                        item.setImagePath(restored);
+                    }
+                }
                 LocalDateTime start = LocalDateTime.parse(rs.getString("start_time"));
                 LocalDateTime end = LocalDateTime.parse(rs.getString("end_time"));
 

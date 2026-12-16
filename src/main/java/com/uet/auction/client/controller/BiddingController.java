@@ -5,10 +5,12 @@ import com.uet.auction.client.network.AuctionSocketClient;
 import com.uet.auction.common.dto.SocketMessage;
 import com.uet.auction.common.exception.InvalidBidException;
 import com.uet.auction.common.model.*;
+import com.uet.auction.common.util.ImageStorageUtil;
 import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.service.AutoBidEngine;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.XYChart;
@@ -21,7 +23,6 @@ import java.time.temporal.ChronoUnit;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import java.io.File;
 
 public class BiddingController {
     @FXML private Label itemTitleLabel;
@@ -52,18 +53,7 @@ public class BiddingController {
         itemTitleLabel.setText(auction.getItem().getName() + " (" + auction.getItem().getType() + ")");
         descLabel.setText("Mô tả: " + auction.getItem().getDescription());
 
-        String imgPath = auction.getItem().getImagePath();
-        if (itemImageView != null) {
-            if (imgPath != null && !imgPath.isBlank()) {
-                String uri = imgPath.startsWith("http") ? imgPath : new File(imgPath).toURI().toString();
-                itemImageView.setImage(new Image(uri, true));
-                itemImageView.setVisible(true);
-                itemImageView.setManaged(true);
-            } else {
-                itemImageView.setVisible(false);
-                itemImageView.setManaged(false);
-            }
-        }
+        loadItemImage(auction);
 
         priceSeries = new XYChart.Series<>();
         priceSeries.setName("Giá cao nhất ($)");
@@ -79,6 +69,42 @@ public class BiddingController {
         AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
         socketClient.connect();
         socketClient.setOnMessageCallback(this::handleServerMessage);
+    }
+
+    private void loadItemImage(Auction targetAuction) {
+        if (itemImageView == null || targetAuction == null) return;
+        String imgPath = targetAuction.getItem().getImagePath();
+        String uri = ImageStorageUtil.resolveImageUri(imgPath);
+        if (uri != null) {
+            itemImageView.setImage(new Image(uri, true));
+            itemImageView.setVisible(true);
+            itemImageView.setManaged(true);
+            return;
+        }
+
+        itemImageView.setVisible(false);
+        itemImageView.setManaged(false);
+
+        if (imgPath == null || imgPath.isBlank()) {
+            return;
+        }
+
+        Thread fetcher = new Thread(() -> {
+            String cachedPath = AuctionSocketClient.getInstance().fetchImage(targetAuction.getId(), imgPath);
+            if (cachedPath != null) {
+                targetAuction.getItem().setImagePath(cachedPath);
+                String cachedUri = ImageStorageUtil.resolveImageUri(cachedPath);
+                if (cachedUri != null) {
+                    Platform.runLater(() -> {
+                        itemImageView.setImage(new Image(cachedUri, true));
+                        itemImageView.setVisible(true);
+                        itemImageView.setManaged(true);
+                    });
+                }
+            }
+        }, "Auction-Image-Fetcher");
+        fetcher.setDaemon(true);
+        fetcher.start();
     }
 
     private void handleServerMessage(SocketMessage msg) {

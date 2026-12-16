@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.uet.auction.common.dto.SocketMessage;
 import com.uet.auction.common.exception.InvalidBidException;
 import com.uet.auction.common.model.*;
+import com.uet.auction.common.util.ImageStorageUtil;
 import com.uet.auction.server.dao.AuctionDAO;
 import com.uet.auction.server.dao.UserDAO;
 import com.uet.auction.server.observer.AuctionObserver;
@@ -55,6 +56,8 @@ public class ClientHandler implements Runnable, AuctionObserver {
           case SocketMessage.TYPE_LIST_AUCTIONS_REQUEST -> handleListAuctions();
           case SocketMessage.TYPE_LIST_USERS_REQUEST -> handleListUsers();
           case SocketMessage.TYPE_CREATE_AUCTION_REQUEST -> handleCreateAuction(request);
+          case SocketMessage.TYPE_UPDATE_AUCTION_REQUEST -> handleUpdateAuction(request);
+          case SocketMessage.TYPE_GET_IMAGE_REQUEST -> handleGetImage(request);
           case SocketMessage.TYPE_BID_REQUEST -> handleBidRequest(request);
           case SocketMessage.TYPE_AUTO_BID_REQUEST -> handleAutoBidRequest(request);
           case SocketMessage.TYPE_CHAT_MESSAGE -> handleChatMessage(request);
@@ -186,12 +189,10 @@ public class ClientHandler implements Runnable, AuctionObserver {
       int durationMinutes = data.path("durationMinutes").asInt(15);
       String sellerUsername = data.path("sellerUsername").asText("seller_uet");
       String imagePath = data.has("imagePath") ? data.get("imagePath").asText("") : "";
+      String imageData = data.has("imageData") ? data.get("imageData").asText("") : "";
 
       Item item = ItemFactory.createItem(type, name, desc, price, extraStr);
-
-      if (!imagePath.isBlank()) {
-        item.setImagePath(imagePath);
-      }
+      applyIncomingImage(item, imagePath, imageData);
 
       User u = UserDAO.getInstance().findByUsername(sellerUsername);
       Seller seller = (u instanceof Seller s) ? s : new Seller(sellerUsername, "123", sellerUsername + "@uet.edu.vn");
@@ -223,11 +224,100 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
   }
 
+<<<<<<< Updated upstream
   private Bidder resolveBidder(String username) {
     User user = UserDAO.getInstance().findByUsername(username);
     return (user instanceof Bidder b)
         ? b
         : new Bidder(username, "123", username + "@uet.edu.vn");
+=======
+  private void handleUpdateAuction(SocketMessage req) {
+    try {
+      JsonNode data = MAPPER.readTree(req.getPayload());
+      String auctionId = req.getAuctionId() != null && !req.getAuctionId().isBlank()
+          ? req.getAuctionId()
+          : data.path("auctionId").asText("");
+      Auction auction = AuctionManager.getInstance().getAuction(auctionId);
+      if (auction == null) {
+        sendMessage(new SocketMessage(SocketMessage.TYPE_UPDATE_AUCTION_RESPONSE, auctionId, "", 0, "", "ERROR:Không tìm thấy phiên đấu giá"));
+        return;
+      }
+      if (auction.getCurrentLeader() != null) {
+        sendMessage(new SocketMessage(SocketMessage.TYPE_UPDATE_AUCTION_RESPONSE, auctionId, "", 0, "", "ERROR:Không thể sửa sản phẩm đã có người đặt giá"));
+        return;
+      }
+
+      String name = data.path("name").asText("");
+      String desc = data.path("desc").asText("");
+      double price = data.path("price").asDouble(auction.getItem().getStartPrice());
+      String imagePath = data.has("imagePath") ? data.get("imagePath").asText("") : "";
+      String imageData = data.has("imageData") ? data.get("imageData").asText("") : "";
+
+      if (!name.isBlank()) {
+        auction.getItem().setName(name);
+      }
+      auction.getItem().setDescription(desc);
+      auction.getItem().setStartPrice(price);
+      applyIncomingImage(auction.getItem(), imagePath, imageData);
+
+      AuctionDAO.getInstance().saveAuctions();
+      sendMessage(new SocketMessage(SocketMessage.TYPE_UPDATE_AUCTION_RESPONSE, auctionId, req.getUsername(), price, "", "OK"));
+    } catch (Exception e) {
+      sendMessage(new SocketMessage(SocketMessage.TYPE_UPDATE_AUCTION_RESPONSE, req.getAuctionId(), "", 0, "", "ERROR:" + e.getMessage()));
+    }
+  }
+
+  private void handleGetImage(SocketMessage req) {
+    String auctionId = req.getAuctionId() != null ? req.getAuctionId() : "";
+    try {
+      String requestedPath = "";
+      if (req.getPayload() != null && !req.getPayload().isBlank()) {
+        JsonNode data = MAPPER.readTree(req.getPayload());
+        requestedPath = data.path("imagePath").asText("");
+      }
+
+      Auction auction = !auctionId.isBlank() ? AuctionManager.getInstance().getAuction(auctionId) : null;
+      String imagePath = auction != null && auction.getItem().getImagePath() != null
+          ? auction.getItem().getImagePath()
+          : requestedPath;
+      String imageData = auction != null ? auction.getItem().getImageData() : null;
+
+      if ((imageData == null || imageData.isBlank()) && imagePath != null && !imagePath.isBlank()) {
+        imageData = ImageStorageUtil.encodeFileToBase64(imagePath);
+        if (auction != null && imageData != null && !imageData.isBlank()) {
+          auction.getItem().setImageData(imageData);
+        }
+      }
+
+      ObjectNode node = MAPPER.createObjectNode();
+      node.put("imagePath", imagePath != null ? imagePath : "");
+      node.put("imageData", imageData != null ? imageData : "");
+
+      SocketMessage resp = new SocketMessage(
+          SocketMessage.TYPE_GET_IMAGE_RESPONSE,
+          auctionId,
+          "",
+          0,
+          "",
+          (imageData != null && !imageData.isBlank()) ? "OK" : "NOT_FOUND"
+      );
+      resp.setPayload(MAPPER.writeValueAsString(node));
+      sendMessage(resp);
+    } catch (Exception e) {
+      sendMessage(new SocketMessage(SocketMessage.TYPE_GET_IMAGE_RESPONSE, auctionId, "", 0, "", "ERROR"));
+    }
+  }
+
+  private void applyIncomingImage(Item item, String imagePath, String imageData) {
+    if (imageData != null && !imageData.isBlank()) {
+      String serverFileName = ImageStorageUtil.ensureUniqueServerFileName(imagePath);
+      String savedPath = ImageStorageUtil.saveBase64Image(imageData, serverFileName);
+      item.setImageData(imageData);
+      item.setImagePath(savedPath != null ? savedPath : ImageStorageUtil.normalizePath(imagePath));
+    } else if (imagePath != null && !imagePath.isBlank()) {
+      item.setImagePath(ImageStorageUtil.normalizePath(imagePath));
+    }
+>>>>>>> Stashed changes
   }
 
   private void handleBidRequest(SocketMessage req) {

@@ -20,6 +20,10 @@ public class SocketMessage {
     public static final String TYPE_LIST_AUCTIONS_RESPONSE = "LIST_AUCTIONS_RESPONSE";
     public static final String TYPE_CREATE_AUCTION_REQUEST = "CREATE_AUCTION_REQUEST";
     public static final String TYPE_CREATE_AUCTION_RESPONSE = "CREATE_AUCTION_RESPONSE";
+    public static final String TYPE_UPDATE_AUCTION_REQUEST = "UPDATE_AUCTION_REQUEST";
+    public static final String TYPE_UPDATE_AUCTION_RESPONSE = "UPDATE_AUCTION_RESPONSE";
+    public static final String TYPE_GET_IMAGE_REQUEST = "GET_IMAGE_REQUEST";
+    public static final String TYPE_GET_IMAGE_RESPONSE = "GET_IMAGE_RESPONSE";
     public static final String TYPE_LIST_USERS_REQUEST = "LIST_USERS_REQUEST";
     public static final String TYPE_LIST_USERS_RESPONSE = "LIST_USERS_RESPONSE";
 

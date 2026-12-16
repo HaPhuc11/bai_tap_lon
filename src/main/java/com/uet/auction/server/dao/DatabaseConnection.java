@@ -10,8 +10,11 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class DatabaseConnection {
@@ -56,10 +59,29 @@ public class DatabaseConnection {
                         stmt.execute(trimmed);
                     }
                 }
+                ensureAuctionColumns(conn);
                 logger.info("Khởi tạo schema SQLite thành công tại data/auction.db");
             }
         } catch (Exception e) {
             logger.error("Lỗi khởi tạo schema SQLite: {}", e.getMessage(), e);
+        }
+    }
+
+    private void ensureAuctionColumns(Connection conn) throws SQLException {
+        Set<String> cols = new HashSet<>();
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("PRAGMA table_info(auctions)")) {
+            while (rs.next()) {
+                cols.add(rs.getString("name").toLowerCase());
+            }
+        }
+        try (Statement stmt = conn.createStatement()) {
+            if (!cols.contains("image_path")) {
+                stmt.execute("ALTER TABLE auctions ADD COLUMN image_path TEXT");
+            }
+            if (!cols.contains("image_data")) {
+                stmt.execute("ALTER TABLE auctions ADD COLUMN image_data TEXT");
+            }
         }
     }
 }
