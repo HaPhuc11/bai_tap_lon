@@ -12,12 +12,12 @@ Hệ thống được xây dựng theo kiến trúc **Client–Server** kết h�
 
 ### Phân công thành viên (4 người)
 
-| Thành viên | GitHub | Mảng phụ trách chính |
-| :--- | :--- | :--- |
-| Trần Minh Thái | `pykkachu` | `Entity`, `Item` hierarchy, Maven `pom.xml`, SQLite DAO (`DatabaseConnection`, `UserDAO`, `AuctionDAO`), `PasswordHasher` (BCrypt), `BloomFilter`, `SocketMessage` DTO, `AuctionSocketClient`, `README.md` |
-| Xuân Quang | `xuanquang-hub` | `User`/`Bidder`/`Seller`/`Admin`, `InvalidBidException`, `AutoBidEngine`, `AutoBidConfig`, Login/Seller/Admin UI, `AuctionObserver`/`AuctionSubject` |
-| Hà Phúc | `HaPhuc11` | `Auction` (`ReentrantReadWriteLock`, Anti-sniping, vòng đời 5 trạng thái), `ClientApp`, `Launcher`, Market UI, `AuctionServer`, `ClientHandler`, `AuctionScheduler` |
-| Nguyễn Bá Tân | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Live Chat + Hình ảnh), CSS, Unit Tests (JUnit 5 + Mockito), GitHub Actions CI/CD, `Dockerfile`, `Quay DEMO` |
+| Thành viên | Mã sinh viên | GitHub | Mảng phụ trách chính |
+| :--- | :--- | :--- | :--- |
+| Trần Minh Thái | 25024233 | `pykkachu` | `Entity`, `Item` hierarchy, Maven `pom.xml`, SQLite DAO (`DatabaseConnection`, `UserDAO`, `AuctionDAO`), `PasswordHasher` (BCrypt), `BloomFilter`, `SocketMessage` DTO, `AuctionSocketClient`, `README.md` |
+| Xuân Quang | 25020753 | `xuanquang-hub` | `User`/`Bidder`/`Seller`/`Admin`, `InvalidBidException`, `AutoBidEngine`, `AutoBidConfig`, Login/Seller/Admin UI, `AuctionObserver`/`AuctionSubject` |
+| Hà Phúc | 25020746 | `HaPhuc11` | `Auction` (`ReentrantReadWriteLock`, Anti-sniping, vòng đời 5 trạng thái), `ClientApp`, `Launcher`, Market UI, `AuctionServer`, `ClientHandler`, `AuctionScheduler` |
+| Nguyễn Bá Tân | 25020788 | `batan-bit` | `ItemFactory`, `AuctionManager`, Bidding Room UI (`LineChart` + Live Chat + Hình ảnh), CSS, Unit Tests (JUnit 5 + Mockito), GitHub Actions CI/CD, `Dockerfile`, `Quay DEMO` |
 
 ---
 
