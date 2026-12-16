@@ -56,6 +56,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
           case SocketMessage.TYPE_LIST_USERS_REQUEST -> handleListUsers();
           case SocketMessage.TYPE_CREATE_AUCTION_REQUEST -> handleCreateAuction(request);
           case SocketMessage.TYPE_BID_REQUEST -> handleBidRequest(request);
+          case SocketMessage.TYPE_AUTO_BID_REQUEST -> handleAutoBidRequest(request);
           case SocketMessage.TYPE_CHAT_MESSAGE -> handleChatMessage(request);
           default -> logger.debug("Bỏ qua gói tin không hỗ trợ: {}", request.getType());
         }
@@ -222,6 +223,13 @@ public class ClientHandler implements Runnable, AuctionObserver {
     }
   }
 
+  private Bidder resolveBidder(String username) {
+    User user = UserDAO.getInstance().findByUsername(username);
+    return (user instanceof Bidder b)
+        ? b
+        : new Bidder(username, "123", username + "@uet.edu.vn");
+  }
+
   private void handleBidRequest(SocketMessage req) {
     Auction auction = AuctionManager.getInstance().getAuction(req.getAuctionId());
     if (auction == null) {
@@ -229,27 +237,106 @@ public class ClientHandler implements Runnable, AuctionObserver {
       return;
     }
 
-    User user = UserDAO.getInstance().findByUsername(req.getUsername());
-    Bidder bidder = (user instanceof Bidder b)
-        ? b
-        : new Bidder(req.getUsername(), "123", req.getUsername() + "@uet.edu.vn");
+    Bidder bidder = resolveBidder(req.getUsername());
 
     try {
-      String previousLeader = auction.getCurrentLeader() != null ? auction.getCurrentLeader().getUsername() : null;
-      auction.placeBid(bidder, req.getAmount());
-      SERVER_AUTO_BID.triggerAutoBidding(auction);
-      AuctionDAO.getInstance().saveAuctions();
-      AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), req.getAmount());
+      String previousLeader;
+      String finalLeader;
+      double finalAmount;
+      synchronized (auction) {
+        previousLeader = auction.getCurrentLeader() != null ? auction.getCurrentLeader().getUsername() : null;
+        auction.placeBid(bidder, req.getAmount());
+        AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), req.getAmount());
 
-      if (previousLeader != null && !previousLeader.equals(auction.getCurrentLeader().getUsername())) {
+        SERVER_AUTO_BID.triggerAutoBidding(auction);
+        AuctionDAO.getInstance().saveAuctions();
+
+        finalLeader = auction.getCurrentLeader() != null ? auction.getCurrentLeader().getUsername() : null;
+        finalAmount = auction.getCurrentHighestBid();
+        if (finalAmount > req.getAmount() && finalLeader != null) {
+          AuctionDAO.getInstance().saveBidTransaction(auction.getId(), finalLeader, finalAmount);
+        }
+      }
+
+      if (previousLeader != null && !previousLeader.equals(finalLeader)) {
         AuctionSubject.getInstance().notifyOutbidAlert(auction, previousLeader);
       }
+      if (finalLeader != null && !bidder.getUsername().equals(finalLeader)) {
+        AuctionSubject.getInstance().notifyOutbidAlert(auction, bidder.getUsername());
+      }
+      String suffix = finalAmount > req.getAmount() ? " (Auto-Bid)" : "";
       AuctionSubject.getInstance().notifyBidUpdated(
           auction,
-          auction.getCurrentLeader().getUsername() + " đang dẫn đầu với mức giá: $" + auction.getCurrentHighestBid()
+          (finalLeader != null ? finalLeader : bidder.getUsername()) + " đang dẫn đầu với mức giá: $" + finalAmount + suffix
       );
     } catch (InvalidBidException e) {
       sendError(auction.getId(), e.getMessage());
+    }
+  }
+
+  private void handleAutoBidRequest(SocketMessage req) {
+    Auction auction = AuctionManager.getInstance().getAuction(req.getAuctionId());
+    if (auction == null) {
+      sendError(req.getAuctionId(), "Không tìm thấy phiên đấu giá!");
+      return;
+    }
+
+    Bidder bidder = resolveBidder(req.getUsername());
+
+    try {
+      double maxBid = req.getAmount();
+      double increment = 0;
+      if (req.getPayload() != null && !req.getPayload().isBlank()) {
+        JsonNode data = MAPPER.readTree(req.getPayload());
+        if (data.has("maxBid")) {
+          maxBid = data.get("maxBid").asDouble(maxBid);
+        }
+        increment = data.path("increment").asDouble(0);
+      }
+
+      double beforeBid;
+      double afterBid;
+      String previousLeader;
+      String newLeader;
+      synchronized (auction) {
+        beforeBid = auction.getCurrentHighestBid();
+        previousLeader = auction.getCurrentLeader() != null ? auction.getCurrentLeader().getUsername() : null;
+
+        AutoBidConfig config = new AutoBidConfig(bidder, maxBid, increment);
+        SERVER_AUTO_BID.registerAutoBid(auction, config);
+
+        afterBid = auction.getCurrentHighestBid();
+        newLeader = auction.getCurrentLeader() != null ? auction.getCurrentLeader().getUsername() : null;
+        if (afterBid > beforeBid) {
+          AuctionDAO.getInstance().saveAuctions();
+          if (newLeader != null) {
+            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), newLeader, afterBid);
+          }
+        }
+      }
+
+      if (afterBid > beforeBid) {
+        if (previousLeader != null && !previousLeader.equals(newLeader)) {
+          AuctionSubject.getInstance().notifyOutbidAlert(auction, previousLeader);
+        }
+        AuctionSubject.getInstance().notifyBidUpdated(
+            auction,
+            (newLeader != null ? newLeader : bidder.getUsername()) + " đang dẫn đầu với mức giá: $" + afterBid + " (Auto-Bid)"
+        );
+      }
+
+      sendMessage(new SocketMessage(
+          SocketMessage.TYPE_AUTO_BID_RESPONSE,
+          auction.getId(),
+          bidder.getUsername(),
+          maxBid,
+          auction.getEndTime().toString(),
+          "OK"
+      ));
+    } catch (InvalidBidException e) {
+      sendError(auction.getId(), e.getMessage());
+    } catch (Exception e) {
+      sendError(auction.getId(), "Dữ liệu Auto-Bid không hợp lệ: " + e.getMessage());
     }
   }
 

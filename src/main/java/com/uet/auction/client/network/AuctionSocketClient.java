@@ -238,6 +238,20 @@ public class AuctionSocketClient {
         out.println(req.toJson());
     }
 
+    public void sendAutoBidRequest(String auctionId, String username, double maxBid, double increment) {
+        if (!connected && !connect()) return;
+        try {
+            ObjectNode payload = MAPPER.createObjectNode();
+            payload.put("maxBid", maxBid);
+            payload.put("increment", increment);
+            SocketMessage req = new SocketMessage(SocketMessage.TYPE_AUTO_BID_REQUEST, auctionId, username, maxBid, "", "");
+            req.setPayload(MAPPER.writeValueAsString(payload));
+            out.println(req.toJson());
+        } catch (Exception e) {
+            logger.error("Lỗi gửi yêu cầu Auto-Bid: {}", e.getMessage());
+        }
+    }
+
     public void sendChatMessage(String auctionId, String username, String text) {
         if (!connected && !connect()) return;
         SocketMessage chat = new SocketMessage(SocketMessage.TYPE_CHAT_MESSAGE, auctionId, username, 0, "", text);

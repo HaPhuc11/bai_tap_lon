@@ -68,6 +68,9 @@ public class BiddingController {
         priceSeries = new XYChart.Series<>();
         priceSeries.setName("Giá cao nhất ($)");
         priceSeries.getData().add(new XYChart.Data<>("Khởi điểm", auction.getItem().getStartPrice()));
+        if (auction.getCurrentHighestBid() > auction.getItem().getStartPrice()) {
+            priceSeries.getData().add(new XYChart.Data<>("Hiện tại", auction.getCurrentHighestBid()));
+        }
         priceChart.getData().add(priceSeries);
 
         updateUI();
@@ -85,13 +88,33 @@ public class BiddingController {
         switch (msg.getType()) {
             case SocketMessage.TYPE_BID_UPDATE -> {
                 if (msg.getAmount() > 0) {
-                    currentBidLabel.setText(String.format("Giá hiện tại: $%.2f", msg.getAmount()));
-                    leaderLabel.setText("Người dẫn đầu: " + msg.getUsername());
-                    priceSeries.getData().add(new XYChart.Data<>(nowStr, msg.getAmount()));
+                    boolean priceIncreased = msg.getAmount() > auction.getCurrentHighestBid();
+                    Bidder leader = (msg.getUsername() != null && !msg.getUsername().isBlank() && !"Chưa có".equals(msg.getUsername()))
+                            ? new Bidder(msg.getUsername(), "123", msg.getUsername() + "@uet.edu.vn")
+                            : null;
+                    LocalDateTime newEndTime = null;
+                    if (msg.getEndTime() != null && !msg.getEndTime().isBlank()) {
+                        try {
+                            newEndTime = LocalDateTime.parse(msg.getEndTime());
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    auction.syncFromServer(msg.getAmount(), leader, newEndTime);
+                    updateUI();
+                    if (priceIncreased) {
+                        priceSeries.getData().add(new XYChart.Data<>(nowStr, msg.getAmount()));
+                    }
                 }
                 feedbackLabel.setStyle("-fx-text-fill: #2563eb;");
                 feedbackLabel.setText(msg.getMessage());
                 appendLog("[" + nowStr + "] " + msg.getMessage());
+            }
+            case SocketMessage.TYPE_AUTO_BID_RESPONSE -> {
+                if ("OK".equals(msg.getMessage())) {
+                    feedbackLabel.setStyle("-fx-text-fill: #16a34a;");
+                    feedbackLabel.setText("Đã kích hoạt Auto-Bid tới mức $" + msg.getAmount());
+                    appendLog("[" + nowStr + "] " + msg.getUsername() + " kích hoạt Auto-Bid tới $" + msg.getAmount());
+                }
             }
             case SocketMessage.TYPE_CHAT_MESSAGE -> {
                 appendLog("[" + nowStr + "] [Chat] " + msg.getUsername() + ": " + msg.getMessage());
@@ -105,7 +128,9 @@ public class BiddingController {
                 }
             }
             case SocketMessage.TYPE_AUCTION_CLOSED -> {
+                auction.closeAuction();
                 countdownLabel.setText("ĐÃ KẾT THÚC PHIÊN");
+                if (timer != null) timer.stop();
                 feedbackLabel.setStyle("-fx-text-fill: #dc2626;");
                 feedbackLabel.setText(msg.getMessage());
                 appendLog("[" + nowStr + "] " + msg.getMessage());
@@ -157,13 +182,21 @@ public class BiddingController {
         leaderLabel.setText("Người dẫn đầu: " + (leader != null ? leader.getUsername() : "Chưa có"));
     }
 
+    private Bidder resolveCurrentBidder() {
+        User user = ClientApp.getCurrentUser();
+        if (user instanceof Bidder b) {
+            return b;
+        }
+        String username = user != null ? user.getUsername() : "guest";
+        String email = user != null ? user.getEmail() : "guest@uet.edu.vn";
+        return new Bidder(username, "123", email);
+    }
+
     @FXML
     private void handlePlaceBid() {
         try {
             double amount = Double.parseDouble(bidAmountField.getText().trim());
-            User user = ClientApp.getCurrentUser();
-            Bidder bidder = (user instanceof Bidder b)
-                    ? b : new Bidder(user.getUsername(), "123", user.getEmail());
+            Bidder bidder = resolveCurrentBidder();
 
             AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
             if (socketClient.isConnected()) {
@@ -175,13 +208,24 @@ public class BiddingController {
 
             // Chế độ Local (khi không bật AuctionServer)
             auction.placeBid(bidder, amount);
+            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), amount);
             autoBidEngine.triggerAutoBidding(auction);
             AuctionDAO.getInstance().saveAuctions();
-            AuctionDAO.getInstance().saveBidTransaction(auction.getId(), bidder.getUsername(), amount);
+            if (auction.getCurrentHighestBid() > amount && auction.getCurrentLeader() != null) {
+                AuctionDAO.getInstance().saveBidTransaction(
+                        auction.getId(),
+                        auction.getCurrentLeader().getUsername(),
+                        auction.getCurrentHighestBid()
+                );
+            }
 
             String timePoint = LocalDateTime.now().format(TIME_FMT);
             priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
             appendLog("[" + timePoint + "] " + bidder.getUsername() + " đặt giá $" + amount);
+            if (auction.getCurrentHighestBid() > amount && auction.getCurrentLeader() != null) {
+                appendLog("[" + timePoint + "] Auto-Bid: " + auction.getCurrentLeader().getUsername()
+                        + " dẫn đầu với $" + auction.getCurrentHighestBid());
+            }
 
             feedbackLabel.setStyle("-fx-text-fill: #16a34a;");
             feedbackLabel.setText("Đặt giá thành công!");
@@ -198,21 +242,41 @@ public class BiddingController {
         try {
             double maxBid = Double.parseDouble(maxBidField.getText().trim());
             double increment = Double.parseDouble(incrementField.getText().trim());
-            User user = ClientApp.getCurrentUser();
-            Bidder bidder = (user instanceof Bidder b)
-                    ? b : new Bidder(user.getUsername(), "123", user.getEmail());
+            AutoBidEngine.validateAutoBid(auction, maxBid, increment);
+            Bidder bidder = resolveCurrentBidder();
 
+            AuctionSocketClient socketClient = AuctionSocketClient.getInstance();
+            if (socketClient.isConnected()) {
+                socketClient.sendAutoBidRequest(auction.getId(), bidder.getUsername(), maxBid, increment);
+                return;
+            }
+
+            // Chế độ Local (khi không bật AuctionServer)
+            double beforeBid = auction.getCurrentHighestBid();
             AutoBidConfig config = new AutoBidConfig(bidder, maxBid, increment);
             autoBidEngine.registerAutoBid(auction, config);
             AuctionDAO.getInstance().saveAuctions();
 
+            double afterBid = auction.getCurrentHighestBid();
             String timePoint = LocalDateTime.now().format(TIME_FMT);
-            priceSeries.getData().add(new XYChart.Data<>(timePoint, auction.getCurrentHighestBid()));
+            if (afterBid > beforeBid) {
+                priceSeries.getData().add(new XYChart.Data<>(timePoint, afterBid));
+                if (auction.getCurrentLeader() != null) {
+                    AuctionDAO.getInstance().saveBidTransaction(
+                            auction.getId(),
+                            auction.getCurrentLeader().getUsername(),
+                            afterBid
+                    );
+                }
+            }
             appendLog("[" + timePoint + "] " + bidder.getUsername() + " kích hoạt Auto-Bid tới $" + maxBid);
 
             feedbackLabel.setStyle("-fx-text-fill: #16a34a;");
             feedbackLabel.setText("Đã kích hoạt Auto-Bid tới mức $" + maxBid);
             updateUI();
+        } catch (InvalidBidException | NumberFormatException ex) {
+            feedbackLabel.setStyle("-fx-text-fill: #dc2626;");
+            feedbackLabel.setText("Lỗi Auto-Bid: " + ex.getMessage());
         } catch (Exception ex) {
             feedbackLabel.setStyle("-fx-text-fill: #dc2626;");
             feedbackLabel.setText("Lỗi Auto-Bid: " + ex.getMessage());
@@ -238,6 +302,7 @@ public class BiddingController {
     @FXML
     private void handleBack() {
         if (timer != null) timer.stop();
+        AuctionSocketClient.getInstance().setOnMessageCallback(null);
         ClientApp.switchScene("/fxml/market.fxml", "Sàn Đấu Giá UET");
     }
 }

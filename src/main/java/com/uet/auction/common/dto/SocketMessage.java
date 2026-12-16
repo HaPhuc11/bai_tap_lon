@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class SocketMessage {
     public static final String TYPE_BID_REQUEST = "BID_REQUEST";
     public static final String TYPE_BID_UPDATE = "BID_UPDATE";
+    public static final String TYPE_AUTO_BID_REQUEST = "AUTO_BID_REQUEST";
+    public static final String TYPE_AUTO_BID_RESPONSE = "AUTO_BID_RESPONSE";
     public static final String TYPE_AUCTION_CLOSED = "AUCTION_CLOSED";
     public static final String TYPE_CHAT_MESSAGE = "CHAT_MESSAGE";
     public static final String TYPE_OUTBID_ALERT = "OUTBID_ALERT";

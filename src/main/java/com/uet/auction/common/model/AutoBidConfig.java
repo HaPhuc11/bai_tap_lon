@@ -4,20 +4,24 @@ package com.uet.auction.common.model;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class AutoBidConfig implements Comparable<AutoBidConfig>, Serializable {
     private static final long serialVersionUID = 1L;
+    private static final AtomicLong SEQUENCE_GENERATOR = new AtomicLong(0);
 
     private final Bidder bidder;
     private final double maxBid;
     private final double increment;
     private final LocalDateTime registeredAt;
+    private final long sequence;
 
     public AutoBidConfig(Bidder bidder, double maxBid, double increment) {
         this.bidder = bidder;
         this.maxBid = maxBid;
         this.increment = increment;
         this.registeredAt = LocalDateTime.now();
+        this.sequence = SEQUENCE_GENERATOR.incrementAndGet();
     }
 
     public Bidder getBidder() {
@@ -42,6 +46,10 @@ public class AutoBidConfig implements Comparable<AutoBidConfig>, Serializable {
         if (maxBidCompare != 0) {
             return maxBidCompare;
         }
-        return this.registeredAt.compareTo(other.registeredAt);
+        int timeCompare = this.registeredAt.compareTo(other.registeredAt);
+        if (timeCompare != 0) {
+            return timeCompare;
+        }
+        return Long.compare(this.sequence, other.sequence);
     }
 }

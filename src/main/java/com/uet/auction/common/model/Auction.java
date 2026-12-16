@@ -97,7 +97,7 @@ public class Auction extends Entity {
                 this.status = AuctionStatus.FINISHED;
                 throw new InvalidBidException("Phiên đấu giá đã hết thời gian.");
             }
-            if (amount <= currentHighestBid) {
+            if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= currentHighestBid) {
                 throw new InvalidBidException(
                     String.format("Giá đặt (%.2f) phải lớn hơn giá hiện tại (%.2f).", amount, currentHighestBid)
                 );
@@ -110,6 +110,23 @@ public class Auction extends Entity {
             BidTransaction tx = new BidTransaction(getId(), bidder, amount);
             this.bidHistory.add(tx);
             return tx;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    public void syncFromServer(double highestBid, Bidder leader, LocalDateTime newEndTime) {
+        rwLock.writeLock().lock();
+        try {
+            if (!Double.isNaN(highestBid) && !Double.isInfinite(highestBid) && highestBid >= this.currentHighestBid) {
+                this.currentHighestBid = highestBid;
+                if (leader != null) {
+                    this.currentLeader = leader;
+                }
+            }
+            if (newEndTime != null && newEndTime.isAfter(this.endTime)) {
+                this.endTime = newEndTime;
+            }
         } finally {
             rwLock.writeLock().unlock();
         }
