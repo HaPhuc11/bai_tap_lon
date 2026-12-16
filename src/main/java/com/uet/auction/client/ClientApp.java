@@ -35,7 +35,7 @@ public class ClientApp extends Application {
         primaryStage.setScene(scene);
       } else {
         currentScene.setRoot(root);
-        
+
         if (!primaryStage.isMaximized() && !primaryStage.isFullScreen()) {
           double prefW = root.prefWidth(-1);
           double prefH = root.prefHeight(-1);
