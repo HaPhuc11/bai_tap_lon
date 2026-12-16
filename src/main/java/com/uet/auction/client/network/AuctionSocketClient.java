@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 
 public class AuctionSocketClient {
     private static final Logger logger = LoggerFactory.getLogger(AuctionSocketClient.class);
-    private static final String HOST = System.getenv().getOrDefault("AUCTION_HOST", "kodama.proxy.rlwy.net");
-    private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("AUCTION_PORT", "52926"));
+    private static final String HOST = System.getenv().getOrDefault("AUCTION_HOST", "reseau.proxy.rlwy.net");
+    private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("AUCTION_PORT", "33133"));
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final AuctionSocketClient instance = new AuctionSocketClient();
 
