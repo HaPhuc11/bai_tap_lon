@@ -121,10 +121,31 @@ docker run -d --name auction-server -p 8888:8888 -v "$(pwd)/data:/app/data" auct
 
 ## 5. Hướng dẫn chạy Server / Client theo thứ tự cụ thể
 
-### Kết nối trực tiếp Server Cloud 24/7 trên Railway *(Khuyên dùng)*
-Server đã chạy sẵn tại `reseau.proxy.rlwy.net:33133`, bạn chỉ cần chạy Client:
-1. Chạy `mvn javafx:run` (hoặc chạy `main()` trong `com.uet.auction.client.Launcher` trên IntelliJ IDEA).
-2. Có thể mở nhiều cửa sổ Client cùng lúc trên 1 máy hoặc nhiều máy khác nhau để kiểm tra đồng bộ dữ liệu & đấu giá realtime.
+### Cách 1 — Chạy nhanh (dành cho người dùng / demo)
+Server đã chạy sẵn 24/7 trên cloud (`reseau.proxy.rlwy.net:33133`), **chỉ cần chạy file `.exe`**:
+1. Tải và mở file `AuctionUET-1.0.exe` (tại mục **Releases** của repo hoặc link Google Drive).
+2. Đăng ký tài khoản mới hoặc đăng nhập bằng tài khoản mẫu (`bidder1`/`123`, `seller_uet`/`123`, `admin`/`admin`).
+3. Bắt đầu sử dụng (xem danh sách phiên, đặt giá realtime, Auto-Bid, chat phòng đấu giá...).
+
+### Cách 2 — Chạy từ mã nguồn (dành cho việc chấm điểm / phát triển)
+**Yêu cầu:** đã cài **JDK 21+** và **Maven**.
+
+- **Chạy Client (mặc định kết nối Server Cloud trên Railway):**
+  ```powershell
+  mvn javafx:run
+  ```
+- **Chạy Server + Client tại máy Local (nếu muốn tự host):**
+  1. Mở `AuctionServer.java` trong IntelliJ IDEA và bấm **Run** (lắng nghe cổng `8888`).
+  2. Chạy Client trỏ về Local:
+     ```powershell
+     $env:AUCTION_HOST="127.0.0.1"; $env:AUCTION_PORT="8888"; mvn javafx:run
+     ```
+- **Chạy Unit Test (16 test cases):**
+  ```powershell
+  mvn clean test
+  ```
+
+> Thứ tự khi tự host: **chạy Server trước → chạy Client sau**. Còn khi dùng Server Cloud trên Railway thì chỉ cần chạy Client.
 
 ---
 
